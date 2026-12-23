@@ -46,5 +46,13 @@
   "cliente": "RelacionesconlacomunidadZonaEste",
   "vence": "2026-07-02",
   "estado": "activo"
-  }
+      },
+    {
+      "app": "SLP",
+      "appNombre": "SuperligaPro",
+      "codigo": "SLP-MD3D-VK75-3MW5",
+      "cliente": "Oganizadopueba",
+      "vence": "2027-01-23",
+      "estado": "activo"
+    }
 ]
