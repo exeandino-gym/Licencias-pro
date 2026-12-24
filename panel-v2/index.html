@@ -1,63 +1,66 @@
 <!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101713"><meta name="description" content="Panel privado de administración de Licencias Pro">
-<title>Licencias Pro · Panel Maestro</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b100e"><meta name="description" content="Panel privado de Licencias Pro"><title>Licencias Pro · Panel Maestro</title>
 <style>
-:root{color-scheme:dark;--bg:#0b100e;--panel:#121b16;--line:#26372c;--green:#8bd34f;--muted:#a7b5aa;--white:#f2f7f1}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#203b29 0%,#0b100e 58%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--white);display:grid;place-items:center;padding:24px}
-.wrap{width:min(100%,430px)}.brand{text-align:center;margin-bottom:28px}.mark{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(145deg,#b3ef78,#5b9d36);display:grid;place-items:center;color:#10200f;font-size:28px;font-weight:900;box-shadow:0 12px 40px #72ba4530}.brand h1{font-size:27px;letter-spacing:-.8px;margin:0}.brand p{color:var(--muted);margin:7px 0 0;font-size:14px}.card{background:#111a15ed;border:1px solid var(--line);border-radius:22px;padding:25px;box-shadow:0 22px 70px #0008}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--green);font-weight:800;text-transform:uppercase}h2{font-size:21px;margin:9px 0 7px}.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 22px}label{display:block;font-size:13px;color:#dce8dc;margin:15px 0 7px}input{width:100%;border:1px solid #34483a;background:#0b120e;color:white;border-radius:12px;padding:14px;font-size:16px;outline:none}input:focus{border-color:var(--green);box-shadow:0 0 0 3px #8bd34f20}button{width:100%;border:0;border-radius:12px;padding:14px;margin-top:20px;background:var(--green);color:#14210f;font-weight:800;font-size:15px}button:disabled{opacity:.55} .msg{display:none;margin-top:16px;padding:12px;border-radius:10px;font-size:13px;line-height:1.45;background:#1b2b20;border:1px solid #36533b;color:#d9f4d4}.msg.error{background:#301d1d;border-color:#653b3b;color:#ffdada}.foot{text-align:center;color:#7f9184;font-size:12px;margin:18px 0}.lock{display:flex;gap:8px;align-items:center;justify-content:center;color:#a9b9ad;font-size:12px;margin-top:18px}.lock svg{width:14px}.hidden{display:none!important}.link{display:block;text-align:center;color:#b5e58b;background:none;border:0;margin:14px auto 0;padding:4px;font-size:13px;width:auto}.version{text-align:center;color:#627368;font-size:11px;margin-top:18px}
-</style>
-</head>
-<body><main class="wrap">
+:root{color-scheme:dark;--bg:#0b100e;--panel:#121b16;--line:#26372c;--green:#8bd34f;--muted:#a7b5aa;--white:#f2f7f1;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#203b29 0%,var(--bg) 58%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--white);padding:22px}
+.wrap{width:min(100%,980px);margin:auto}.brand{text-align:center;margin:8px 0 25px}.mark{width:54px;height:54px;border-radius:17px;margin:0 auto 10px;background:linear-gradient(145deg,#b3ef78,#5b9d36);display:grid;place-items:center;color:#10200f;font-size:24px;font-weight:900}.brand h1{font-size:26px;margin:0}.brand p{color:var(--muted);margin:5px 0}.card{background:#111a15ed;border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 16px 45px #0005}.login{width:min(100%,440px);margin:auto}.eyebrow{font-size:11px;letter-spacing:1.4px;color:var(--green);font-weight:800;text-transform:uppercase}h2{font-size:20px;margin:8px 0}h3{font-size:16px;margin:0 0 12px}.sub,.muted{color:var(--muted);font-size:13px;line-height:1.5}label{display:block;font-size:13px;margin:13px 0 6px;color:#dce8dc}input,select{width:100%;border:1px solid #34483a;background:#0b120e;color:white;border-radius:10px;padding:12px;font-size:15px;outline:none}button{border:0;border-radius:10px;padding:12px 15px;background:var(--green);color:#14210f;font-weight:800;font-size:14px;cursor:pointer}button:disabled{opacity:.5}.secondary{background:#26372c;color:#e8f2e8}.danger{background:#542929;color:#ffe0e0}.link{display:block;color:#b5e58b;background:none;margin:12px auto 0;padding:5px}.msg{display:none;margin-top:13px;padding:11px;border-radius:10px;font-size:13px;line-height:1.4;background:#1b2b20;border:1px solid #36533b;color:#d9f4d4}.msg.error{background:#301d1d;border-color:#653b3b;color:#ffdada}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:#0b120e;border:1px solid var(--line);padding:14px;border-radius:13px}.stat b{display:block;font-size:25px;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.actions button{width:auto}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:570px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#26372c;font-size:11px}.pill.trial{color:#c8f59c}.pill.blocked,.pill.expired,.pill.cancelled{background:#482727;color:#ffc1c1}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.formgrid label{margin-top:6px}.foot{text-align:center;color:#718276;font-size:11px;margin:22px 0}.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.topbar button{width:auto}.empty{color:var(--muted);font-size:13px;padding:14px 0}@media(max-width:650px){body{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:1fr}.card{padding:16px}.brand{margin-top:5px}.topbar{align-items:flex-start}.topbar button{padding:10px}}
+</style></head><body><main class="wrap">
 <header class="brand"><div class="mark">LP</div><h1>Licencias Pro</h1><p>Panel Maestro · Administración central</p></header>
-<section class="card" id="loginCard">
-<div class="eyebrow">Acceso privado</div><h2>Ingresar al panel</h2><p class="sub">Este espacio es exclusivo para el administrador de Licencias Pro.</p>
-<form id="loginForm">
-<label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" placeholder="tu correo de administrador" required>
-<label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
-<button id="submit" type="submit">Ingresar de forma segura</button>
-</form>
-<button class="link" id="forgot" type="button">Olvidé mi contraseña</button>
-<div class="msg" id="message" role="status" aria-live="polite"></div>
-</section>
-<section class="card hidden" id="sessionCard"><div class="eyebrow">Autenticación</div><h2>Sesión iniciada</h2><p class="sub" id="sessionText">La identidad fue verificada. Estamos comprobando los permisos de administrador.</p><div class="msg" id="sessionMessage"></div><button id="logout" type="button">Cerrar sesión</button></section>
-<div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> Conexión cifrada · Acceso restringido</div>
-<div class="version">LICENCIAS PRO · PANEL MAESTRO V2 · PRELANZAMIENTO</div>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.5/dist/umd/supabase.js"></script>
-<script>
-(() => {
- const SUPABASE_URL='https://qjyczsqnyjesytqhhhwv.supabase.co';
- const SUPABASE_KEY='sb_publishable_J2JyP6SaZY9SOJltVIV_ww_OeJFylIN';
- const ADMIN_EMAIL='exe.andino28@gmail.com';
- const {createClient}=window.supabase;
- const client=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const $=id=>document.getElementById(id), loginCard=$('loginCard'), sessionCard=$('sessionCard');
- function showMessage(text,error=false){const el=$('message');el.textContent=text;el.className='msg'+(error?' error':'');el.style.display='block'}
- async function refresh(){
-  const {data:{user}}=await client.auth.getUser();
-  if(!user){loginCard.classList.remove('hidden');sessionCard.classList.add('hidden');return}
-  loginCard.classList.add('hidden');sessionCard.classList.remove('hidden');
-  $('sessionText').textContent='Sesión autenticada para '+(user.email||'tu cuenta')+'.';
-  const status=$('sessionMessage');status.style.display='block';
-  if((user.email||'').toLowerCase()!==ADMIN_EMAIL){status.className='msg error';status.textContent='Esta cuenta no está habilitada como administrador. Cerrá sesión y utilizá la cuenta autorizada.';return}
-  status.className='msg';status.textContent='Correo correcto. La autorización administrativa del servidor se activará cuando terminemos de validar tu cuenta. Por seguridad, todavía no se muestran datos ni funciones.';
- }
- $('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();const btn=$('submit');btn.disabled=true;btn.textContent='Verificando…';
-  try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await refresh()}
-  catch(err){showMessage(err.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':(err.message||'No se pudo iniciar sesión.'),true)}
-  finally{btn.disabled=false;btn.textContent='Ingresar de forma segura'}
- });
- $('forgot').addEventListener('click',async()=>{
-  const email=$('email').value.trim();if(!email){showMessage('Escribí primero tu correo electrónico.',true);return}
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  if(error)showMessage(error.message,true);else showMessage('Si el correo está registrado, recibirás instrucciones para restablecer la contraseña.')
- });
- $('logout').addEventListener('click',async()=>{await client.auth.signOut();await refresh()});
- client.auth.onAuthStateChange(()=>{setTimeout(refresh,0)});
- refresh();
+<section class="card login" id="loginCard"><div class="eyebrow">Acceso privado</div><h2>Ingresar al panel</h2><p class="sub">Acceso exclusivo para el administrador autorizado.</p><form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" placeholder="Correo administrador" required><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button id="submit" style="width:100%;margin-top:18px">Ingresar de forma segura</button></form><button class="link" id="forgot">Olvidé mi contraseña</button><div class="msg" id="message"></div></section>
+<section id="app" class="hidden">
+<div class="card"><div class="topbar"><div><div class="eyebrow">Administración</div><h2>Resumen general</h2><div class="muted" id="welcome"></div></div><button class="secondary" id="logout">Salir</button></div><div class="grid" style="margin-top:16px"><div class="stat"><b id="nApps">0</b><span>Aplicaciones</span></div><div class="stat"><b id="nCustomers">0</b><span>Clientes</span></div><div class="stat"><b id="nLicenses">0</b><span>Licencias</span></div><div class="stat"><b id="nPayments">$0</b><span>Pagos registrados</span></div></div><div class="actions"><button id="refresh" class="secondary">Actualizar datos</button><button id="showAudit" class="secondary">Ver auditoría</button></div><div class="msg" id="appMessage"></div></div>
+<div class="card"><h3>Registrar aplicación</h3><form id="appForm" class="formgrid"><div><label>Código (ej. SLP)</label><input name="app_key" maxlength="20" required></div><div><label>Nombre de aplicación</label><input name="name" required></div><div style="grid-column:1/-1"><label>Descripción</label><input name="description"></div><div><button>Crear aplicación</button></div></form></div>
+<div class="card"><h3>Registrar cliente</h3><form id="customerForm" class="formgrid"><div><label>Nombre del cliente</label><input name="customer_name" required></div><div><label>Contacto</label><input name="contact_name"></div><div><label>Correo</label><input name="email" type="email"></div><div><label>Teléfono</label><input name="phone"></div><div style="grid-column:1/-1"><label>Notas</label><input name="notes"></div><div><button>Guardar cliente</button></div></form></div>
+<div class="card"><h3>Crear licencia</h3><form id="licenseForm" class="formgrid"><div><label>Aplicación</label><select name="app_id" id="appSelect" required></select></div><div><label>Cliente</label><select name="customer_id" id="customerSelect" required></select></div><div><label>Precio mensual (ARS)</label><input name="monthly_price" type="number" min="0" step="1" placeholder="Ej. 15000"></div><div><label>Modalidad</label><select name="trial"><option value="true">Prueba gratis 7 días</option><option value="false">Licencia pendiente de activación</option></select></div><div><label><input name="installation_paid" type="checkbox" style="width:auto"> Instalación abonada</label></div><div><button>Generar código de licencia</button></div></form><div class="msg" id="newCode"></div></div>
+<div class="card"><h3>Aplicaciones registradas</h3><div class="tablewrap"><table><thead><tr><th>Aplicación</th><th>Código</th><th>Estado</th></tr></thead><tbody id="appsRows"></tbody></table></div></div>
+<div class="card"><h3>Clientes</h3><div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Correo</th><th>Teléfono</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+<div class="card"><h3>Licencias</h3><div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Aplicación</th><th>Código</th><th>Estado</th><th>Vencimiento</th><th>Acciones</th></tr></thead><tbody id="licenseRows"></tbody></table></div></div>
+<div class="card"><h3>Registrar pago</h3><form id="paymentForm" class="formgrid"><div><label>Licencia</label><select name="license_id" id="paymentLicense" required></select></div><div><label>Importe (ARS)</label><input name="amount" type="number" min="1" step="1" required></div><div><label>Concepto</label><select name="payment_type"><option value="installation">Instalación</option><option value="subscription">Mensualidad</option><option value="renewal">Renovación</option><option value="other">Otro</option></select></div><div><label>Medio de pago</label><select name="payment_method"><option value="Transferencia">Transferencia</option><option value="Mercado Pago">Mercado Pago</option><option value="Efectivo">Efectivo</option><option value="Otro">Otro</option></select></div><div><button>Registrar pago</button></div></form></div>
+<div class="card"><h3>Últimos pagos</h3><div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Licencia</th><th>Concepto</th><th>Importe</th><th>Medio</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div>
+<div class="card hidden" id="auditCard"><h3>Registro de auditoría</h3><div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Acción</th><th>Tipo</th><th>Detalle</th></tr></thead><tbody id="auditRows"></tbody></table></div></div>
+</section><div class="foot">LICENCIAS PRO · PANEL MAESTRO · V2</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.5/dist/umd/supabase.js"></script><script>
+(()=>{'use strict';
+const SUPABASE_URL='https://qjyczsqnyjesytqhhhwv.supabase.co';
+const SUPABASE_KEY='sb_publishable_J2JyP6SaZY9SOJltVIV_ww_OeJFylIN';
+const ADMIN_EMAIL='exe.andino28@gmail.com';
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);let state={apps:[],customers:[],licenses:[],payments:[]};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=v=>v?new Date(v).toLocaleDateString('es-AR'):'—';const money=v=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Number(v)||0);
+function message(id,text,error=false){const el=$(id);el.textContent=text;el.className='msg'+(error?' error':'');el.style.display='block'}
+function formData(form){return Object.fromEntries(new FormData(form).entries())}
+async function api(payload){const {data,error}=await client.functions.invoke('admin-api',{body:payload});if(error)throw new Error(error.message||'Error de conexión con el servidor');if(data?.error)throw new Error(data.error);return data}
+function relation(id,arr,key='id',field='name'){return arr.find(x=>x[key]===id)?.[field]||'—'}
+async function load(){
+ try{
+ const d=await api({action:'dashboard'});state=d;
+ $('nApps').textContent=d.apps.length;$('nCustomers').textContent=d.customers.length;$('nLicenses').textContent=d.licenses.length;$('nPayments').textContent=money(d.payments.reduce((s,p)=>s+Number(p.amount),0));
+ $('appsRows').innerHTML=d.apps.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+esc(a.app_key)+'</td><td><span class="pill">'+esc(a.status)+'</span></td></tr>').join('')||'<tr><td colspan="3">Sin aplicaciones</td></tr>';
+ $('customerRows').innerHTML=d.customers.map(c=>'<tr><td>'+esc(c.customer_name)+'</td><td>'+esc(c.contact_name||'—')+'</td><td>'+esc(c.email||'—')+'</td><td>'+esc(c.phone||'—')+'</td></tr>').join('')||'<tr><td colspan="4">Sin clientes</td></tr>';
+ $('appSelect').innerHTML=d.apps.filter(a=>a.status==='active').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.app_key)+')</option>').join('');
+ $('customerSelect').innerHTML=d.customers.filter(c=>c.status==='active').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.customer_name)+'</option>').join('');
+ $('paymentLicense').innerHTML=d.licenses.map(l=>'<option value="'+esc(l.id)+'">'+esc(relation(l.customer_id,d.customers,'id','customer_name'))+' · '+esc(l.code_hint)+'</option>').join('');
+ $('licenseRows').innerHTML=d.licenses.map(l=>{const app=d.apps.find(a=>a.id===l.app_id);return '<tr><td>'+esc(relation(l.customer_id,d.customers,'id','customer_name'))+'</td><td>'+esc(app?.name||'—')+'</td><td>••••-'+esc(l.code_hint)+'</td><td><span class="pill '+esc(l.status)+'">'+esc(l.status)+'</span></td><td>'+date(l.expires_at)+'</td><td><button class="secondary" data-license="'+esc(l.id)+'" data-next="'+(l.status==='blocked'?'active':'blocked')+'">'+(l.status==='blocked'?'Reactivar':'Bloquear')+'</button></td></tr>'}).join('')||'<tr><td colspan="6">Sin licencias</td></tr>';
+ $('paymentRows').innerHTML=d.payments.map(p=>'<tr><td>'+date(p.paid_at)+'</td><td>'+esc(relation(p.license_id,d.licenses,'id','code_hint'))+'</td><td>'+esc(p.payment_type)+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||'—')+'</td></tr>').join('')||'<tr><td colspan="5">Sin pagos</td></tr>';
+ }catch(e){message('appMessage',e.message,true)}
+}
+async function refreshSession(){
+ const {data:{user}}=await client.auth.getUser();
+ if(!user){$('loginCard').classList.remove('hidden');$('app').classList.add('hidden');return}
+ $('loginCard').classList.add('hidden');
+ if((user.email||'').toLowerCase()!==ADMIN_EMAIL){$('app').classList.add('hidden');$('loginCard').classList.remove('hidden');message('message','Esta cuenta no está autorizada.',true);await client.auth.signOut();return}
+ $('app').classList.remove('hidden');$('welcome').textContent='Sesión iniciada: '+user.email;await load();
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('submit').disabled=true;$('submit').textContent='Verificando…';try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await refreshSession()}catch(err){message('message',err.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':err.message,true)}finally{$('submit').disabled=false;$('submit').textContent='Ingresar de forma segura'}});
+$('forgot').addEventListener('click',async()=>{const email=$('email').value.trim();if(!email)return message('message','Escribí primero tu correo.',true);const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('?')[0]});if(error)message('message',error.message,true);else message('message','Si el correo está registrado, recibirás instrucciones.')});
+$('logout').addEventListener('click',async()=>{await client.auth.signOut();await refreshSession()});$('refresh').addEventListener('click',load);
+$('appForm').addEventListener('submit',async e=>{e.preventDefault();try{await api({action:'create_app',...formData(e.target)});e.target.reset();message('appMessage','Aplicación creada correctamente.');await load()}catch(err){message('appMessage',err.message,true)}});
+$('customerForm').addEventListener('submit',async e=>{e.preventDefault();try{await api({action:'create_customer',...formData(e.target)});e.target.reset();message('appMessage','Cliente guardado correctamente.');await load()}catch(err){message('appMessage',err.message,true)}});
+$('licenseForm').addEventListener('submit',async e=>{e.preventDefault();try{const f=formData(e.target);const d=await api({action:'create_license',...f,trial:f.trial==='true',installation_paid:e.target.installation_paid.checked});const el=$('newCode');el.textContent='Código de activación (guardalo ahora; solo se muestra una vez): '+d.activation_code;el.className='msg';el.style.display='block';e.target.reset();await load()}catch(err){message('newCode',err.message,true)}});
+$('licenseRows').addEventListener('click',async e=>{const b=e.target.closest('button[data-license]');if(!b)return;try{await api({action:'set_license_status',license_id:b.dataset.license,status:b.dataset.next,reason:'Cambio desde Panel Maestro'});message('appMessage','Estado de licencia actualizado.');await load()}catch(err){message('appMessage',err.message,true)}});
+$('paymentForm').addEventListener('submit',async e=>{e.preventDefault();try{await api({action:'record_payment',...formData(e.target)});e.target.reset();message('appMessage','Pago registrado correctamente.');await load()}catch(err){message('appMessage',err.message,true)}});
+$('showAudit').addEventListener('click',async()=>{try{const d=await api({action:'audit_log'});$('auditRows').innerHTML=d.audit_log.map(a=>'<tr><td>'+date(a.created_at)+'</td><td>'+esc(a.action)+'</td><td>'+esc(a.entity_type)+'</td><td>'+esc(JSON.stringify(a.details))+'</td></tr>').join('');$('auditCard').classList.remove('hidden')}catch(err){message('appMessage',err.message,true)}});
+client.auth.onAuthStateChange(()=>setTimeout(refreshSession,0));refreshSession();
 })();
 </script></body></html>
