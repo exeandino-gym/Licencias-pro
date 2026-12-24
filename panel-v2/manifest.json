@@ -1,0 +1,25 @@
+{
+  "name": "Licencias Pro - Panel Maestro",
+  "short_name": "Licencias Pro",
+  "description": "Panel privado para administrar aplicaciones y licencias",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b100e",
+  "theme_color": "#0b100e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "../icono.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icono.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
