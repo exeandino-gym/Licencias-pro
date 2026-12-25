@@ -3,9 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url=./panel-v2/">
 <title>Licencias Pro</title>
-<script>location.replace("./panel-v2/");</script>
 </head>
-<body><p>Abriendo Panel Maestro de Licencias Pro… <a href="./panel-v2/">Continuar</a></p></body>
+<body>
+<p>Abriendo Panel Maestro de Licencias Pro… <a id="go" href="./panel-v2/">Continuar</a></p>
+<script>
+(function(){
+  const target=new URL("./panel-v2/",location.href);
+  target.search=location.search;
+  target.hash=location.hash;
+  document.getElementById("go").href=target.href;
+  location.replace(target.href);
+})();
+</script>
+</body>
 </html>
