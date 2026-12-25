@@ -1,4 +1,4 @@
-const CACHE = "licencias-pro-panel-v2";
+const CACHE = "licencias-pro-panel-v3";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(["./", "./index.html", "./manifest.json"])));
   self.skipWaiting();
