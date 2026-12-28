@@ -88,13 +88,3 @@ alter table private.admin_users enable row level security;
 revoke all on all tables in schema private from public, anon, authenticated;
 grant select, insert, update, delete on all tables in schema private to service_role;
 grant usage, select on all sequences in schema private to service_role;
-
--- Explicit deny policies for browser roles; server functions use service_role.
-do $$
-declare t text;
-begin
-  foreach t in array array['admin_users','apps','customers','licenses','payments','audit_log']
-  loop
-    execute format('create policy deny_direct_api_access on private.%I for all to anon, authenticated using (false) with check (false)', t);
-  end loop;
-end $$;
