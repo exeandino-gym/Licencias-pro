@@ -19,7 +19,8 @@ Para reconstruir un proyecto Supabase nuevo:
 1. Crear el proyecto y configurar el esquema `private` como esquema expuesto en Data API, si se utilizará PostgREST desde las funciones.
 2. Ejecutar `supabase/schema-baseline.sql` una sola vez en el proyecto nuevo.
 3. Aplicar en orden ascendente todas las migraciones de `supabase/migrations/`.
-4. Crear el usuario administrador en Supabase Auth y registrar su UUID en `private.admin_users`.
+4. En Data API → Configuración → Funciones expuestas, habilitar únicamente `private.create_backup_snapshot` y `private.restore_backup_snapshot`. Sus permisos SQL dejan el uso restringido a `service_role`.
+5. Crear el usuario administrador en Supabase Auth y registrar su UUID en `private.admin_users`.
 
 **No ejecutar el baseline sobre el proyecto activo:** las tablas originales ya existen. El baseline es una referencia reproducible para nuevos entornos.
 
