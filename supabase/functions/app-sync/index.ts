@@ -24,8 +24,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 1_000_000) {
-      return reply({ error: "Los datos superan el tamaño máximo permitido (1 MB)." }, 413);
+    if (new TextEncoder().encode(raw).length > 4_500_000) {
+      return reply({ error: "Los datos superan el tamaño máximo permitido (4.5 MB)." }, 413);
     }
     const body = JSON.parse(raw);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -92,8 +92,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Los datos de la aplicación deben ser un objeto JSON." }, 400);
     }
     const payloadText = JSON.stringify(payload);
-    if (new TextEncoder().encode(payloadText).length > 900_000) {
-      return reply({ error: "Los datos de la aplicación superan el límite de 900 KB." }, 413);
+    if (new TextEncoder().encode(payloadText).length > 4_000_000) {
+      return reply({ error: "Los datos de la aplicación superan el límite de 4 MB." }, 413);
     }
     const expected = body.expected_version;
     if (!Number.isSafeInteger(expected) || expected < 0) {
