@@ -1,37 +1,65 @@
 # Integración de sincronización Licencias Pro
 
-Cada aplicación licenciada puede guardar un documento JSON en la nube, vinculado a su licencia. Así, al iniciar sesión con el mismo código en otro celular o computadora, recupera los mismos datos.
+El proyecto central ya dispone de la Edge Function `app-sync` y de la tabla privada `app_data`. Este SDK permite que cada aplicación licenciada guarde y recupere su documento de datos, aislado por licencia.
 
-## Seguridad
-- Usar únicamente la clave pública (publishable/anon) del proyecto.
-- Nunca colocar la clave `service_role` ni una secret key dentro de una app.
-- La licencia se valida en el servidor antes de leer o guardar datos.
-- El servidor guarda un documento independiente por licencia.
-- Los guardados usan control de versión: si otro dispositivo guardó primero, devuelve conflicto HTTP 409 para evitar pisar datos.
+## Garantías y límites
+- La aplicación usa solamente la clave pública/publishable de Supabase. Nunca incluir `service_role`, `secret` ni contraseñas administrativas en el navegador.
+- El servidor valida el código y el estado de la licencia en cada carga y guardado.
+- Cada licencia tiene su propio documento JSON.
+- Los guardados usan control optimista de versiones. Si otro dispositivo guardó primero, el servidor devuelve HTTP 409; el SDK no pisa esos datos.
+- La aplicación debe conservar su almacenamiento local si no hay conexión y avisar que la nube está pendiente.
+- Las copias automáticas centrales incluyen también los documentos de `app_data`.
+- Tamaño máximo actual del documento: 4 MB. Para fotos/archivos, usar Storage privado y guardar referencias en el documento.
 
-## Uso
-Importá `licencias-pro-sync.js` en la aplicación:
+## Incluir el SDK
+Copiar `licencias-pro-sync.js` a la carpeta de la app y cargarlo como módulo:
 
 ```js
 import { createLicenciasProSync } from "./licencias-pro-sync.js";
 
-const sync = createLicenciasProSync({
-  supabaseUrl: "https://TU-PROYECTO.supabase.co",
-  publishableKey: "TU_CLAVE_PUBLICA",
-  appKey: "SLP",
+const cloudSync = createLicenciasProSync({
+  supabaseUrl: "https://qjyczsqnyjesytqhhhwv.supabase.co",
+  publishableKey: "CLAVE_PUBLICA_DE_SUPABASE",
+  appKey: "CODIGO_DE_LA_APP",
   licenseCode: codigoDeActivacion
 });
-
-// Al iniciar la aplicación:
-const cloud = await sync.load();
-// Cargar cloud.data en el estado de la aplicación.
-// Si todavía no existe una copia, cloud.data será {}.
-
-// Cuando el usuario guarda cambios:
-await sync.save(estadoCompletoDeLaAplicacion);
 ```
 
-La primera carga devuelve versión 0 cuando todavía no existe una copia. Después de guardar, el SDK conserva la versión nueva en memoria. Si se produce un conflicto 409, primero hay que volver a llamar a `load()`, resolver la diferencia y luego guardar.
+La clave pública puede estar en el cliente. La clave de licencia sí es privada para ese cliente y no debe publicarse ni registrarse en logs.
 
-## Límite
-El documento JSON tiene un máximo de 900 KB. Para aplicaciones con archivos, fotos o grandes volúmenes de datos se debe usar un bucket privado de Storage y guardar aquí solamente los metadatos y referencias.
+## Primera carga sin perder información
+No reemplazar automáticamente los datos locales al iniciar:
+1. Ejecutar `const remoto = await cloudSync.load()`.
+2. Si `remoto.hasRemoteData` es verdadero, ofrecer recuperar `remoto.data`; no pisarla con un estado local vacío.
+3. Si no hay datos remotos y la app ya tiene datos locales, subirlos una sola vez con `await cloudSync.save(datosLocales)`.
+4. Si ambos están vacíos, iniciar normalmente.
+
+## Guardado
+Después de cada cambio importante, guardar el estado completo:
+
+```js
+try {
+  await cloudSync.save(estadoCompleto);
+  mostrarEstado("Sincronizado");
+} catch (error) {
+  if (error.conflict) {
+    // No reintentar a ciegas. Cargar la versión remota y resolver el conflicto.
+    mostrarAviso("Hay cambios guardados desde otro dispositivo. Recuperá la última versión.");
+  } else {
+    // No borrar el estado local. Reintentar al recuperar conexión.
+    mostrarAviso("Datos guardados en este dispositivo; sincronización pendiente.");
+  }
+}
+```
+
+Para recuperar los datos remotos:
+```js
+const remoto = await cloudSync.load();
+if (remoto.hasRemoteData) {
+  // Validar/confirmar antes de reemplazar el estado local.
+  usarDatosRemotos(remoto.data);
+}
+```
+
+## Antes de vender una app
+La integración no es automática por incluir el archivo. Hay que conectar el modelo de datos real y sus eventos de guardado. Probar en dos dispositivos: carga inicial, guardado, reapertura, conflicto concurrente, licencia bloqueada/vencida y recuperación desde copia. No anunciar sincronización hasta aprobar esas pruebas.
