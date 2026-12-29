@@ -17,3 +17,9 @@ verify_jwt = true
 
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+[functions.dropbox-backup]
+verify_jwt = true
+
+[functions.dropbox-oauth-callback]
+verify_jwt = false
