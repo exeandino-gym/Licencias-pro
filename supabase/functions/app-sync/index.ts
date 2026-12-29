@@ -24,8 +24,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 4_500_000) {
-      return reply({ error: "Los datos superan el tamaño máximo permitido (4.5 MB)." }, 413);
+    if (new TextEncoder().encode(raw).length > 26_000_000) {
+      return reply({ error: "Los datos superan el tamaño máximo permitido (26 MB)." }, 413);
     }
     const body = JSON.parse(raw);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
         !new RegExp("^" + app_key + "-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$").test(code)) {
       return reply({ error: "Credenciales de licencia no válidas." }, 401);
     }
-    if (!["load", "save"].includes(action)) {
+    if (!["load", "save", "media-upload-url", "media-download-url"].includes(action)) {
       return reply({ error: "Acción no reconocida." }, 400);
     }
 
@@ -48,6 +48,16 @@ Deno.serve(async (req: Request) => {
     if (!url || !key) return reply({ error: "Servicio temporalmente no disponible." }, 503);
 
     const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const cleanupUploadedMedia = async (path: string | null) => {
+      if (!path) return;
+      try {
+        const { error } = await db.storage.from("app-media-private").remove([path]);
+        if (error) console.error("app-sync media cleanup failed");
+      } catch {
+        console.error("app-sync media cleanup failed");
+      }
+    };
+
     const code_hash = await sha256(code);
     const { data: license, error: licenseError } = await db.schema("private")
       .from("licenses")
@@ -73,15 +83,47 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "La licencia venció.", status: "expired" }, 403);
     }
 
+    const mediaPath = license.id + "/super-liga-media-v1.json";
+    if (action === "media-upload-url") {
+      const { data, error } = await db.storage.from("app-media-private")
+        .createSignedUploadUrl(mediaPath, { upsert: true });
+      if (error) throw error;
+      return reply({ success: true, signed_url: data.signedUrl, token: data.token, path: mediaPath });
+    }
+    if (action === "media-download-url") {
+      const { data, error } = await db.storage.from("app-media-private")
+        .createSignedUrl(mediaPath, 300);
+      if (error) {
+        if (String(error.message || "").toLowerCase().includes("not found")) {
+          return reply({ success: true, exists: false });
+        }
+        throw error;
+      }
+      return reply({ success: true, exists: true, signed_url: data.signedUrl });
+    }
+
     if (action === "load") {
       const { data, error } = await db.schema("private").from("app_data")
         .select("payload,version,updated_at")
         .eq("license_id", license.id)
         .maybeSingle();
       if (error) throw error;
+      const storedPayload = data?.payload ?? {};
+      const mediaObject = typeof storedPayload.__media_object === "string" ? storedPayload.__media_object : null;
+      const payload = { ...storedPayload };
+      delete payload.__media_object;
+      let media = [];
+      if (mediaObject) {
+        const { data: mediaFile, error: mediaError } = await db.storage.from("app-media-private").download(mediaObject);
+        if (mediaError) throw mediaError;
+        const mediaText = await mediaFile.text();
+        media = JSON.parse(mediaText);
+        if (!Array.isArray(media)) throw new Error("Archivo multimedia remoto inválido");
+      }
       return reply({
         success: true,
-        payload: data?.payload ?? {},
+        payload,
+        media,
         version: data?.version ?? 0,
         updated_at: data?.updated_at ?? null,
       });
@@ -91,9 +133,15 @@ Deno.serve(async (req: Request) => {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return reply({ error: "Los datos de la aplicación deben ser un objeto JSON." }, 400);
     }
+    const media = body.media ?? [];
+    if (!Array.isArray(media)) return reply({ error: "El paquete multimedia no es válido." }, 400);
+    const mediaText = JSON.stringify(media);
+    if (new TextEncoder().encode(mediaText).length > 20_000_000) {
+      return reply({ error: "Los archivos multimedia superan el límite de 20 MB." }, 413);
+    }
     const payloadText = JSON.stringify(payload);
-    if (new TextEncoder().encode(payloadText).length > 4_000_000) {
-      return reply({ error: "Los datos de la aplicación superan el límite de 4 MB." }, 413);
+    if (new TextEncoder().encode(payloadText).length > 3_500_000) {
+      return reply({ error: "Los datos del torneo superan el límite seguro de 3,5 MB." }, 413);
     }
     const expected = body.expected_version;
     if (!Number.isSafeInteger(expected) || expected < 0) {
@@ -106,23 +154,47 @@ Deno.serve(async (req: Request) => {
 
     if (!current) {
       if (expected !== 0) return reply({ error: "Los datos cambiaron en otro dispositivo. Volvé a sincronizar.", conflict: true, latest_version: 0 }, 409);
+      const mediaObject = media.length ? license.id + "/media-v" + (expected + 1) + "-" + crypto.randomUUID() + ".json" : null;
+      if (mediaObject) {
+        const { error: mediaError } = await db.storage.from("app-media-private").upload(mediaObject, new Blob([mediaText], { type: "application/json" }), { contentType: "application/json", upsert: false });
+        if (mediaError) throw mediaError;
+      }
+      const storedPayload = mediaObject ? { ...payload, __media_object: mediaObject } : payload;
       const { data, error } = await db.schema("private").from("app_data")
-        .insert({ license_id: license.id, payload, version: 1, updated_at: new Date().toISOString() })
+        .insert({ license_id: license.id, payload: storedPayload, version: 1, updated_at: new Date().toISOString() })
         .select("version,updated_at").single();
-      if (error?.code === "23505") return reply({ error: "Otro dispositivo guardó datos primero. Volvé a sincronizar.", conflict: true }, 409);
-      if (error) throw error;
+      if (error?.code === "23505") {
+        await cleanupUploadedMedia(mediaObject);
+        return reply({ error: "Otro dispositivo guardó datos primero. Volvé a sincronizar.", conflict: true }, 409);
+      }
+      if (error) {
+        await cleanupUploadedMedia(mediaObject);
+        throw error;
+      }
       return reply({ success: true, version: data.version, updated_at: data.updated_at });
     }
 
     if (current.version !== expected) {
       return reply({ error: "Hay cambios más recientes en otro dispositivo. Cargalos antes de guardar.", conflict: true, latest_version: current.version }, 409);
     }
+    const mediaObject = media.length ? license.id + "/media-v" + (expected + 1) + "-" + crypto.randomUUID() + ".json" : null;
+    if (mediaObject) {
+      const { error: mediaError } = await db.storage.from("app-media-private").upload(mediaObject, new Blob([mediaText], { type: "application/json" }), { contentType: "application/json", upsert: false });
+      if (mediaError) throw mediaError;
+    }
+    const storedPayload = mediaObject ? { ...payload, __media_object: mediaObject } : payload;
     const { data, error } = await db.schema("private").from("app_data")
-      .update({ payload, version: expected + 1, updated_at: new Date().toISOString() })
+      .update({ payload: storedPayload, version: expected + 1, updated_at: new Date().toISOString() })
       .eq("license_id", license.id).eq("version", expected)
       .select("version,updated_at").maybeSingle();
-    if (error) throw error;
-    if (!data) return reply({ error: "Otro dispositivo guardó primero. Volvé a sincronizar.", conflict: true }, 409);
+    if (error) {
+      await cleanupUploadedMedia(mediaObject);
+      throw error;
+    }
+    if (!data) {
+      await cleanupUploadedMedia(mediaObject);
+      return reply({ error: "Otro dispositivo guardó primero. Volvé a sincronizar.", conflict: true }, 409);
+    }
     return reply({ success: true, version: data.version, updated_at: data.updated_at });
   } catch (error) {
     console.error("app-sync error:", error);
