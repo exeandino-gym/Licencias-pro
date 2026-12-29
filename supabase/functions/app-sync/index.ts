@@ -133,13 +133,16 @@ Deno.serve(async (req: Request) => {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return reply({ error: "Los datos de la aplicación deben ser un objeto JSON." }, 400);
     }
+    // The media pointer is server-managed; never accept one from the client payload.
+    const cleanPayload = { ...payload };
+    delete cleanPayload.__media_object;
     const media = body.media ?? [];
     if (!Array.isArray(media)) return reply({ error: "El paquete multimedia no es válido." }, 400);
     const mediaText = JSON.stringify(media);
     if (new TextEncoder().encode(mediaText).length > 20_000_000) {
       return reply({ error: "Los archivos multimedia superan el límite de 20 MB." }, 413);
     }
-    const payloadText = JSON.stringify(payload);
+    const payloadText = JSON.stringify(cleanPayload);
     if (new TextEncoder().encode(payloadText).length > 3_500_000) {
       return reply({ error: "Los datos del torneo superan el límite seguro de 3,5 MB." }, 413);
     }
@@ -149,7 +152,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: current, error: readError } = await db.schema("private").from("app_data")
-      .select("version").eq("license_id", license.id).maybeSingle();
+      .select("version,payload").eq("license_id", license.id).maybeSingle();
     if (readError) throw readError;
 
     if (!current) {
@@ -159,7 +162,7 @@ Deno.serve(async (req: Request) => {
         const { error: mediaError } = await db.storage.from("app-media-private").upload(mediaObject, new Blob([mediaText], { type: "application/json" }), { contentType: "application/json", upsert: false });
         if (mediaError) throw mediaError;
       }
-      const storedPayload = mediaObject ? { ...payload, __media_object: mediaObject } : payload;
+      const storedPayload = mediaObject ? { ...cleanPayload, __media_object: mediaObject } : cleanPayload;
       const { data, error } = await db.schema("private").from("app_data")
         .insert({ license_id: license.id, payload: storedPayload, version: 1, updated_at: new Date().toISOString() })
         .select("version,updated_at").single();
@@ -194,6 +197,13 @@ Deno.serve(async (req: Request) => {
     if (!data) {
       await cleanupUploadedMedia(mediaObject);
       return reply({ error: "Otro dispositivo guardó primero. Volvé a sincronizar.", conflict: true }, 409);
+    }
+    const previousMediaObject = typeof current.payload?.__media_object === "string" &&
+      current.payload.__media_object.startsWith(license.id + "/")
+      ? current.payload.__media_object : null;
+    if (previousMediaObject && previousMediaObject !== mediaObject) {
+      // The database now points at the new snapshot; the previous object is no longer live.
+      await cleanupUploadedMedia(previousMediaObject);
     }
     return reply({ success: true, version: data.version, updated_at: data.updated_at });
   } catch (error) {
