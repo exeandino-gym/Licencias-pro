@@ -33,6 +33,8 @@ Para reconstruir un proyecto Supabase nuevo:
 | `app-sync` | No | Sincronización versionada de datos por licencia. El código de licencia se valida en el servidor. |
 | `whatsapp-send` | Sí | Envíos de WhatsApp desde el panel. |
 | `whatsapp-webhook` | No | Recepción de eventos de WhatsApp. |
+| `dropbox-backup` | Sí | Guardado, listado y restauración de copias externas en Dropbox; verifica sesión y rol administrador. |
+| `dropbox-oauth-callback` | No | Intercambio de autorización OAuth de Dropbox por refresh token de un solo uso.
 
 El código fuente desplegado de las funciones está guardado en `supabase/functions/`. Los secretos y tokens se administran únicamente en Supabase.
 
@@ -49,7 +51,7 @@ El código fuente desplegado de las funciones está guardado en `supabase/functi
 - El panel también permite restaurar ese JSON; antes de restaurar genera una copia de seguridad de seguridad y conserva `admin_users`.
 - La restauración reemplaza aplicaciones, clientes, licencias, pagos, auditoría y datos sincronizados. Requiere confirmación explícita.
 
-Las copias dentro de la misma base no sustituyen una copia externa. Descargar periódicamente el JSON a otro servicio o dispositivo protege frente a la pérdida completa del proyecto.
+Las copias dentro de la misma base no sustituyen una copia externa. `dropbox-backup` permite crear y listar respaldos en `/Licencias Pro/Respaldos/Panel Maestro`, además de restaurarlos con confirmación explícita y snapshot de seguridad previo. La autorización usa OAuth con refresh token almacenado como secreto de Supabase; nunca debe guardarse en GitHub ni en el navegador. El respaldo externo se inicia desde el Panel Maestro; la automatización diaria externa todavía requiere configurar y probar un disparador independiente. La copia interna diaria de Supabase sigue activa.
 
 ## Pendiente de seguridad del proyecto
 El asesor de Supabase informa que **Leaked Password Protection** está deshabilitado. Activarlo desde Authentication → Settings → Password Security cuando se tenga acceso al Dashboard.
