@@ -59,19 +59,20 @@ export function createLicenciasProSync({ supabaseUrl, publishableKey, appKey, li
     return { data, media: mediaSnapshot, version, updatedAt, hasRemoteData: version > 0 };
   }
 
-  function save(data, media = mediaSnapshot) {
+  function save(data, media) {
     const operation = saveQueue.then(async () => {
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new TypeError("Los datos a sincronizar deben ser un objeto JSON.");
       }
-      if (!Array.isArray(media)) {
+      if (version === null) await load();
+      const outgoingMedia = media === undefined ? mediaSnapshot : media;
+      if (!Array.isArray(outgoingMedia)) {
         throw new TypeError("El paquete multimedia debe ser una lista.");
       }
-      if (version === null) await load();
-      const result = await request("save", { payload: data, media, expected_version: version });
+      const result = await request("save", { payload: data, media: outgoingMedia, expected_version: version });
       version = Number(result.version);
       updatedAt = result.updated_at || null;
-      mediaSnapshot = media;
+      mediaSnapshot = outgoingMedia;
       return { version, updatedAt };
     });
     saveQueue = operation.catch(() => {});
