@@ -70,7 +70,26 @@ Deno.serve(async(req:Request)=>{
     const up=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/octet-stream","Dropbox-API-Arg":JSON.stringify({path:ROOT+"/"+filename,mode:"add",autorename:false,mute:true})},body:content});
     const upData=await up.json().catch(()=>({}));
     if(!up.ok){console.error("Dropbox upload failed",upData.error_summary||up.status);throw new Error("No se pudo subir la copia a Dropbox.");}
-    return reply({success:true,path:upData.path_display||ROOT+"/"+filename,created_at:backup.created_at,row_counts:backup.row_counts},200,origin);
+    const appRoot="/Licencias Pro/Respaldos/Aplicaciones";
+    const appRows=Array.isArray(backup.snapshot?.app_data)?backup.snapshot.app_data:[];
+    const mediaPaths=[...new Set(appRows.map((row:any)=>row?.payload?.__media_object).filter((path:any)=>typeof path==="string"&&/^[0-9a-f-]{36}\/media-v[0-9]+-[0-9a-f-]+\.json$/i.test(path)))];
+    const mediaObjects=[];
+    for(const path of mediaPaths){
+      const {data:blob,error:downloadError}=await db.storage.from("app-media-private").download(path);
+      if(downloadError) throw new Error("La copia administrativa se guardó, pero no se pudo incluir un archivo multimedia de las aplicaciones.");
+      const mediaText=await blob.text();
+      if(new TextEncoder().encode(mediaText).length>20_000_000) throw new Error("Un archivo multimedia supera el límite de respaldo.");
+      const parsed=JSON.parse(mediaText);
+      if(!Array.isArray(parsed)) throw new Error("Se encontró un archivo multimedia remoto inválido.");
+      mediaObjects.push({path,content:parsed});
+    }
+    const appFile={product:"Licencias Pro Aplicaciones",format_version:1,id:backup.id,created_at:backup.created_at,app_data:appRows,media_objects:mediaObjects};
+    const appContent=JSON.stringify(appFile);
+    if(new TextEncoder().encode(appContent).length>140_000_000) throw new Error("El respaldo de aplicaciones supera el límite de Dropbox.");
+    const appUp=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/octet-stream","Dropbox-API-Arg":JSON.stringify({path:appRoot+"/"+filename,mode:"add",autorename:false,mute:true})},body:appContent});
+    const appUpData=await appUp.json().catch(()=>({}));
+    if(!appUp.ok){console.error("Dropbox applications backup failed",appUpData.error_summary||appUp.status);throw new Error("La copia del Panel Maestro se guardó, pero falló la copia de Aplicaciones.");}
+    return reply({success:true,path:upData.path_display||ROOT+"/"+filename,applications_path:appUpData.path_display||appRoot+"/"+filename,created_at:backup.created_at,row_counts:backup.row_counts,app_data_rows:appRows.length,media_objects:mediaObjects.length},200,origin);
   }
   if(action==="list") {
     const result=await dropboxCall(token,"files/list_folder",{path:ROOT,recursive:false,include_deleted:false});
