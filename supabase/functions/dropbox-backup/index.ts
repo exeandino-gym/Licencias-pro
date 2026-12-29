@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ROOT = "/Licencias Pro/Respaldos/Panel Maestro";
+const APP_ROOT = "/Licencias Pro/Respaldos/Aplicaciones";
 const headers = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin === "https://exeandino-gym.github.io" ? origin : "https://exeandino-gym.github.io",
   "Vary": "Origin",
@@ -70,7 +71,7 @@ Deno.serve(async(req:Request)=>{
     const up=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/octet-stream","Dropbox-API-Arg":JSON.stringify({path:ROOT+"/"+filename,mode:"add",autorename:false,mute:true})},body:content});
     const upData=await up.json().catch(()=>({}));
     if(!up.ok){console.error("Dropbox upload failed",upData.error_summary||up.status);throw new Error("No se pudo subir la copia a Dropbox.");}
-    const appRoot="/Licencias Pro/Respaldos/Aplicaciones";
+    const appRoot=APP_ROOT;
     const appRows=Array.isArray(backup.snapshot?.app_data)?backup.snapshot.app_data:[];
     const mediaPaths=[...new Set(appRows.map((row:any)=>row?.payload?.__media_object).filter((path:any)=>typeof path==="string"&&/^[0-9a-f-]{36}\/media-v[0-9]+-[0-9a-f-]+\.json$/i.test(path)))];
     const mediaObjects=[];
@@ -94,6 +95,48 @@ Deno.serve(async(req:Request)=>{
   if(action==="list") {
     const result=await dropboxCall(token,"files/list_folder",{path:ROOT,recursive:false,include_deleted:false});
     return reply({files:(result.entries||[]).filter((x:any)=>x[".tag"]==="file").map((x:any)=>({name:x.name,path:x.path_display,size:x.size,server_modified:x.server_modified})),has_more:result.has_more},200,origin);
+  }
+  if(action==="list-applications") {
+    const result=await dropboxCall(token,"files/list_folder",{path:APP_ROOT,recursive:false,include_deleted:false});
+    return reply({files:(result.entries||[]).filter((x:any)=>x[".tag"]==="file"&&x.name.endsWith(".json")).map((x:any)=>({name:x.name,path:x.path_display,size:x.size,server_modified:x.server_modified})),has_more:result.has_more},200,origin);
+  }
+  if(action==="restore-applications") {
+    if(body.confirmation!=="RESTAURAR") return reply({error:"Para confirmar, escribí RESTAURAR."},400,origin);
+    const path=clean(body.path,500);
+    if(!path.startsWith(APP_ROOT+"/")||!path.endsWith(".json")) return reply({error:"La ruta de respaldo de aplicaciones no es válida."},400,origin);
+    const res=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path})}});
+    if(!res.ok){console.error("Dropbox applications download failed",res.status);throw new Error("No se pudo descargar la copia de aplicaciones.");}
+    const length=Number(res.headers.get("Content-Length")||0);
+    if(length>140_000_000) return reply({error:"El respaldo supera el límite permitido."},413,origin);
+    const rawFile=await res.text();
+    if(new TextEncoder().encode(rawFile).length>140_000_000) return reply({error:"El respaldo supera el límite permitido."},413,origin);
+    const file=JSON.parse(rawFile);
+    if(file?.product!=="Licencias Pro Aplicaciones"||file?.format_version!==1||!Array.isArray(file.app_data)||!Array.isArray(file.media_objects)) return reply({error:"El archivo no es una copia válida de Aplicaciones."},400,origin);
+    if(file.app_data.length>10000||file.media_objects.length>10000) return reply({error:"El respaldo contiene demasiados elementos."},400,origin);
+    const mediaByPath=new Map<string,unknown>();
+    let mediaBytes=0;
+    for(const item of file.media_objects){
+      if(!item||typeof item.path!=="string"||!/^[0-9a-f-]{36}\/media-v[0-9]+-[0-9a-f-]+\.json$/i.test(item.path)||!Array.isArray(item.content)||mediaByPath.has(item.path)) return reply({error:"El respaldo contiene un archivo multimedia inválido."},400,origin);
+      const bytes=new TextEncoder().encode(JSON.stringify(item.content)).length;
+      mediaBytes+=bytes;
+      if(bytes>20_000_000||mediaBytes>130_000_000) return reply({error:"El contenido multimedia supera el límite permitido."},413,origin);
+      mediaByPath.set(item.path,item.content);
+    }
+    for(const row of file.app_data){
+      if(!row||typeof row!=="object"||typeof row.license_id!=="string"||!row.payload||typeof row.payload!=="object"||!Number.isInteger(Number(row.version))||!row.updated_at) return reply({error:"El respaldo contiene datos de aplicación inválidos."},400,origin);
+      const pointer=row.payload.__media_object;
+      if(pointer!==undefined&&(!mediaByPath.has(pointer))) return reply({error:"Falta un archivo multimedia requerido por los datos de la aplicación."},400,origin);
+    }
+    const {data:safetyId,error:safetyError}=await db.schema("private").rpc("create_backup_snapshot");
+    if(safetyError) throw safetyError;
+    for(const [mediaPath,content] of mediaByPath){
+      const {error:mediaError}=await db.storage.from("app-media-private").upload(mediaPath,new Blob([JSON.stringify(content)],{type:"application/json"}),{upsert:true,contentType:"application/json"});
+      if(mediaError) throw new Error("No se pudo recuperar un archivo multimedia. Los datos actuales de aplicaciones siguen sin reemplazarse.");
+    }
+    const {data:restored,error:restoreError}=await db.schema("private").rpc("restore_app_data_snapshot",{p_app_data:file.app_data});
+    if(restoreError) throw restoreError;
+    await db.schema("private").from("audit_log").insert({actor:clean(userData.user.email,200)||"admin",action:"applications_backup_restored_from_dropbox",entity_type:"app_data",entity_id:String(file.id||path),details:{safety_backup_id:safetyId,app_data_rows:file.app_data.length,media_objects:mediaByPath.size}});
+    return reply({success:true,safety_backup_id:safetyId,restored,media_objects:mediaByPath.size},200,origin);
   }
   if(action==="restore") {
     if(body.confirmation!=="RESTAURAR") return reply({error:"Para confirmar, escribí RESTAURAR."},400,origin);
