@@ -20,6 +20,7 @@ export function createLicenciasProSync({ supabaseUrl, publishableKey, appKey, li
   const endpoint = base + "/functions/v1/app-sync";
   let version = null;
   let updatedAt = null;
+  let mediaSnapshot = [];
   let saveQueue = Promise.resolve();
 
   async function request(action, extra = {}) {
@@ -54,18 +55,23 @@ export function createLicenciasProSync({ supabaseUrl, publishableKey, appKey, li
     updatedAt = result.updated_at || null;
     const data = result.payload && typeof result.payload === "object" && !Array.isArray(result.payload)
       ? result.payload : {};
-    return { data, version, updatedAt, hasRemoteData: version > 0 };
+    mediaSnapshot = Array.isArray(result.media) ? result.media : [];
+    return { data, media: mediaSnapshot, version, updatedAt, hasRemoteData: version > 0 };
   }
 
-  function save(data) {
+  function save(data, media = mediaSnapshot) {
     const operation = saveQueue.then(async () => {
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new TypeError("Los datos a sincronizar deben ser un objeto JSON.");
       }
+      if (!Array.isArray(media)) {
+        throw new TypeError("El paquete multimedia debe ser una lista.");
+      }
       if (version === null) await load();
-      const result = await request("save", { payload: data, expected_version: version });
+      const result = await request("save", { payload: data, media, expected_version: version });
       version = Number(result.version);
       updatedAt = result.updated_at || null;
+      mediaSnapshot = media;
       return { version, updatedAt };
     });
     saveQueue = operation.catch(() => {});
