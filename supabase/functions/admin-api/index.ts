@@ -3,6 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://exeandino-gym.github.io",
+  "https://licencias-pro.vercel.app",
+  "https://licencias-pro-licencias-pro.vercel.app",
+  "https://licencias-pro-git-central-sync-reliability-v1-licencias-pro.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:5500",
 ]);
@@ -190,68 +193,32 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Datos de pago no válidos" }, 400, origin);
       }
 
-      const { data: currentLicense, error: licenseError } = await db.schema("private")
-        .from("licenses").select("id,status,starts_at,expires_at,monthly_price")
-        .eq("id", license_id).maybeSingle();
-      if (licenseError || !currentLicense) return reply({ error: "No se encontró la licencia seleccionada" }, 404, origin);
-
-      const now = new Date();
-      let periodStart: string | null = null;
-      let periodEnd: string | null = null;
-      let licensePatch: Record<string, unknown> = { updated_at: now.toISOString() };
-
-      if (payment_type === "subscription" || payment_type === "renewal") {
-        const currentExpiry = currentLicense.expires_at ? Date.parse(currentLicense.expires_at) : NaN;
-        const start = Number.isFinite(currentExpiry) && currentExpiry > now.getTime()
-          ? new Date(currentExpiry) : now;
-        const end = new Date(start);
-        const day = end.getUTCDate();
-        end.setUTCDate(1);
-        end.setUTCMonth(end.getUTCMonth() + 1);
-        const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
-        end.setUTCDate(Math.min(day, lastDay));
-        periodStart = start.toISOString().slice(0, 10);
-        periodEnd = end.toISOString().slice(0, 10);
-        licensePatch = {
-          ...licensePatch,
-          status: "active",
-          starts_at: currentLicense.starts_at || now.toISOString(),
-          expires_at: end.toISOString(),
-          trial_ends_at: null,
-          blocked_at: null,
-          block_reason: null,
-        };
-      } else if (payment_type === "installation") {
-        licensePatch = { ...licensePatch, installation_paid: true };
-      }
-
-      const { data, error } = await db.schema("private").from("payments").insert({
-        license_id, amount, currency: "ARS", payment_type,
-        payment_method: clean(body.payment_method, 40) || null,
-        paid_at: body.paid_at && Number.isFinite(Date.parse(String(body.paid_at))) ? new Date(String(body.paid_at)).toISOString() : now.toISOString(),
-        period_start: periodStart,
-        period_end: periodEnd,
-        notes: clean(body.notes, 500) || null,
-      }).select().single();
+      const paidAt = body.paid_at && Number.isFinite(Date.parse(String(body.paid_at)))
+        ? new Date(String(body.paid_at)).toISOString() : new Date().toISOString();
+      const { data: result, error } = await db.schema("private").rpc("record_payment_atomic", {
+        p_license_id: license_id,
+        p_amount: amount,
+        p_payment_type: payment_type,
+        p_payment_method: clean(body.payment_method, 40) || null,
+        p_paid_at: paidAt,
+        p_notes: clean(body.notes, 500) || null,
+      });
       if (error) throw error;
 
-      const { data: updatedLicense, error: updateError } = await db.schema("private").from("licenses")
-        .update(licensePatch).eq("id", license_id)
-        .select("id,status,expires_at,installation_paid,blocked_at,block_reason").single();
-      if (updateError) {
-        console.error("payment saved but license update failed", updateError.message);
-        return reply({ error: "El pago se registró, pero no se pudo actualizar la licencia. Revisá el estado antes de volver a cargarlo.", payment_id: data.id }, 500, origin);
-      }
+      const payment = result?.payment;
+      const license = result?.license;
+      if (!payment || !license) throw new Error("Respuesta incompleta al registrar el pago");
 
-      await log("payment_recorded", "payment", data.id, {
-        license_id, amount, payment_type, period_start: periodStart, period_end: periodEnd,
+      await log("payment_recorded", "payment", payment.id, {
+        license_id, amount, payment_type,
+        period_start: payment.period_start, period_end: payment.period_end,
       });
       if (payment_type === "subscription" || payment_type === "renewal") {
         await log("license_renewed_by_payment", "license", license_id, {
-          payment_id: data.id, expires_at: updatedLicense.expires_at,
+          payment_id: payment.id, expires_at: license.expires_at,
         });
       }
-      return reply({ payment: data, license: updatedLicense }, 200, origin);
+      return reply({ payment, license }, 200, origin);
     }
 
     if (action === "audit_log") {
