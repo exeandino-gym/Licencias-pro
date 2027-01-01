@@ -3,8 +3,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ROOT = "/Licencias Pro/Respaldos/Panel Maestro";
 const APP_ROOT = "/Licencias Pro/Respaldos/Aplicaciones";
+const allowedOrigins = new Set([
+  "https://exeandino-gym.github.io",
+  "https://licencias-pro.vercel.app",
+  "https://licencias-pro-licencias-pro.vercel.app",
+  "https://licencias-pro-git-central-sync-reliability-v1-licencias-pro.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:5500",
+]);
 const headers = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin === "https://exeandino-gym.github.io" ? origin : "https://exeandino-gym.github.io",
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://exeandino-gym.github.io",
   "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -47,17 +55,23 @@ Deno.serve(async(req:Request)=>{
   const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const secretKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY");
   if(!url||!publicKey||!secretKey) return reply({error:"Configuración incompleta en Supabase."},503,origin);
-  const authHeader=req.headers.get("Authorization")||"";
-  const jwt=authHeader.startsWith("Bearer ")?authHeader.slice(7):"";
-  if(!jwt||jwt.length>5000) return reply({error:"Sesión requerida."},401,origin);
-  const auth=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:userData,error:authError}=await auth.auth.getUser(jwt);
-  if(authError||!userData.user||!userData.user.email_confirmed_at) return reply({error:"Sesión inválida o vencida."},401,origin);
   const db=createClient(url,secretKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:admin,error:adminError}=await db.schema("private").from("admin_users").select("user_id").eq("user_id",userData.user.id).maybeSingle();
-  if(adminError||!admin) return reply({error:"Cuenta sin permisos de administrador."},403,origin);
-
   const action=clean(body.action,30);
+  const schedulerSecret=req.headers.get("x-internal-backup-secret")||"";
+  const {data:schedulerAuthorized,error:schedulerError}=await db.schema("private").rpc("verify_dropbox_backup_scheduler",{p_secret:schedulerSecret});
+  const scheduledUpload=schedulerAuthorized===true && !schedulerError && action==="upload";
+  let userData:any=null;
+  if(!scheduledUpload) {
+    const authHeader=req.headers.get("Authorization")||"";
+    const jwt=authHeader.startsWith("Bearer ")?authHeader.slice(7):"";
+    if(!jwt||jwt.length>5000) return reply({error:"Sesión requerida."},401,origin);
+    const auth=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:verifiedUser,error:authError}=await auth.auth.getUser(jwt);
+    if(authError||!verifiedUser.user||!verifiedUser.user.email_confirmed_at) return reply({error:"Sesión inválida o vencida."},401,origin);
+    userData=verifiedUser;
+    const {data:admin,error:adminError}=await db.schema("private").from("admin_users").select("user_id").eq("user_id",userData.user.id).maybeSingle();
+    if(adminError||!admin) return reply({error:"Cuenta sin permisos de administrador."},403,origin);
+  }
   const token=await getDropboxToken();
 
   if(action==="upload") {
