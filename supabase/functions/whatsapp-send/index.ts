@@ -3,6 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://exeandino-gym.github.io",
+  "https://licencias-pro.vercel.app",
+  "https://licencias-pro-licencias-pro.vercel.app",
+  "https://licencias-pro-git-central-sync-reliability-v1-licencias-pro.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:5500",
 ]);
