@@ -257,3 +257,14 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - No se logró ejecutar el POST autenticado de punta a punta con las herramientas disponibles. No se creó ni se dejó un endpoint público de prueba sin autenticación; no se intentó eludir la protección de Supabase.
 - Estado: la integración está desplegada en el entorno aislado y lista para una prueba autenticada, pero esa última prueba HTTP continúa PENDIENTE. No se debe marcar el punto de idempotencia como finalizado todavía.
 - El proyecto aislado conserva el esquema y la Edge Function de prueba; no contiene clientes, licencias, pagos ni usuarios de prueba persistentes.
+
+
+### Verificación de integridad del contenido de respaldos Dropbox — 2027-01-02
+
+- Se descargó mediante lectura de Dropbox (sin restaurar) el respaldo staging `/Licencias Pro/Respaldos/Aplicaciones/super-liga-pro-staging-2027-01-02T04-50-03-312Z.json`, modificado `2027-01-02T04:50:05Z`, tamaño de Dropbox `3.319.024 bytes`.
+- El JSON se parseó completo. Cabecera: producto `Licencias Pro Aplicaciones Staging`, formato 1, fecha `2027-01-02T04:50:03.312Z`.
+- Integridad estructural: 1 fila de app_data, 1 license_id único, estructura de fila válida, 1 objeto multimedia, 2 grupos de medios, 7 recursos de imagen, claves únicas, todos los recursos con data URI PNG/WebP Base64 válido y referencia `payload.__media_object` coincidente con el objeto multimedia incluido.
+- Resultado de inspección de staging: PASS estructural y de referencias multimedia. No se intentó restaurar ni escribir datos en Supabase.
+- Se inspeccionó también el respaldo administrativo más reciente de Dropbox: `/Licencias Pro/Respaldos/Panel Maestro/licencias-pro-2027-01-01T04-40-04-798Z-14.json`, 7.043 bytes, fecha `2027-01-01T04:40:06Z`. JSON válido; producto Licencias Pro; formato 1; snapshot incluye apps, app_data, licenses, payments, audit_log, customers y admin_users; los recuentos declarados coinciden con las longitudes reales (1 app, 0 app_data, 4 licencias, 1 pago, 10 auditorías, 2 clientes, 1 admin).
+- El cron de respaldo administrativo Dropbox (job 3) continúa activo, horario `40 4 * * *`. La última ejecución del 2027-01-02 figura `succeeded` en pg_cron pero la respuesta HTTP real fue 401 `UNAUTHORIZED_NO_AUTH_HEADER`; no hay respaldo administrativo Dropbox del 2027-01-02 confirmado. El archivo válido más reciente es el del 2027-01-01.
+- Resultado general: integridad del archivo de aplicaciones staging y del último respaldo administrativo existente verificada. Automatización de respaldo administrativo de producción sigue FALLIDA hasta desplegar y validar la configuración de autenticación preparada en GitHub. No se ejecutó ninguna restauración ni se modificó producción.
