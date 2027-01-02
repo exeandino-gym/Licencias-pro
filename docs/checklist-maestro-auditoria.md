@@ -186,3 +186,6 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 **No ejecutado:** la migración y la prueba SQL no se aplicaron ni ejecutaron. El proyecto Supabase no tiene rama de desarrollo disponible; no se creó ninguna porque puede generar cargos y requiere verificar/cerrar el costo. No hay PostgreSQL local disponible en el entorno de trabajo. No se desplegó Edge Function ni frontend, y producción no se modificó.
 
 **Estado del punto 1:** EN CURSO — NO FINALIZADO. La implementación está preparada en GitHub, pero requiere ejecución y prueba real en una base aislada antes de aprobarla. No desplegar a producción como sustituto de esa prueba.
+
+- Verificación adicional: el JavaScript inline de `panel-v2/index.html` fue extraído y compilado con el parser de Node/V8 sin errores. Esto valida sintaxis del script, no su ejecución funcional en navegador.
+- Para ejecutar la migración y `supabase/tests/payment_idempotency.sql` sin tocar producción, se consultó el precio oficial de una rama Supabase: USD 0,01344 por hora (aprox. USD 9,81 por 30 días continuos). No se creó la rama; requiere aprobación expresa del usuario antes de incurrir en ese costo.
