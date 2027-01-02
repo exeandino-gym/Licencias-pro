@@ -58,7 +58,7 @@ begin
       license_id, amount, payment_type, payment_method, paid_at,
       period_start, period_end, notes, idempotency_key
     ) values (
-      p_license_id, p_amount, p_payment_type, p_payment_method,
+      p_license_id, p_amount, p_payment_type, nullif(p_payment_method, ''),
       v_now,
       case when v_start is null then null else v_start::date end,
       case when v_end is null then null else v_end::date end,
