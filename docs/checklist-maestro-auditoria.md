@@ -237,3 +237,14 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - Se volvió a consultar el proyecto de producción `qjyczsqnyjesytqhhhwv`: `private.payments.idempotency_key` sigue AUSENTE y `admin-api` continúa en versión 18 con `verify_jwt=true`.
 - El proyecto aislado `amtmftwvpzssixhxhpfl` continúa `ACTIVE_HEALTHY`; la organización continúa en plan Free.
 - Confirmado: la migración idempotente y el cambio de panel están solamente en la rama GitHub `central-sync-reliability-v1`; no se desplegaron a producción ni se cambió el proyecto productivo.
+
+
+### Ampliación de pruebas y revisión de integración — 2027-01-02
+
+- Se ejecutó una matriz adicional en Supabase aislado dentro de `BEGIN/ROLLBACK`: primera suscripción, repetición idéntica, rechazo de payload alterado, rechazo de clave ausente, importe cero, tipo inválido y licencia inexistente; además se verificaron los efectos de pagos `installation` y `other`. La ejecución terminó sin errores.
+- Revisión cruzada de código en GitHub: `panel-v2/index.html` genera y persiste `idempotency_key` y `paid_at`; `admin-api/index.ts` valida el UUID y el importe, llama a `private.record_payment_idempotent`, devuelve `idempotent_replay` y omite eventos de auditoría duplicados en reintentos. Los nombres y tipos de los campos coinciden entre panel, Edge Function y RPC.
+- El deployment Vercel de la rama `central-sync-reliability-v1` está READY en entorno preview. Se comprobó que sirve `/panel-v2/` con HTTP 200 y contiene el código del formulario actualizado. **No se realizó login ni se enviaron solicitudes desde el preview**, porque el HTML del panel conserva la URL de Supabase de producción; no se debe usar ese preview para pruebas de escritura mientras no se configure un backend de preview aislado.
+- Se confirmó que el fallo de cron Dropbox de producción se explica por `verify_jwt=true` en la Edge Function `dropbox-backup`: el cron envía `x-internal-backup-secret`, y la función ya valida ese secreto con `private.verify_dropbox_backup_scheduler`; para llamadas interactivas valida dentro del código la sesión Supabase y el rol administrador.
+- Preparación en GitHub (sin desplegar): `supabase/config.toml` cambia solo la configuración de `dropbox-backup` a `verify_jwt=false`, con comentarios que documentan las dos capas de autenticación implementadas dentro de la función. Commit: `c34e02bb818e8b898ddd9ca5977ea75e3df04e7a`.
+- Esta corrección queda PREPARADA, no aplicada. La función de producción continúa v7 con `verify_jwt=true`; no se modificó Supabase productivo.
+- El punto de idempotencia sigue EN CURSO — NO FINALIZADO: las pruebas SQL y la revisión de código pasan, pero no se ha podido ejecutar una llamada HTTP autenticada completa al `admin-api` de prueba, ya que el proyecto Free aislado no tiene un usuario administrador de prueba ni el conector ofrece una operación de invocación HTTP POST para la Edge Function. No se debe falsear esa verificación.
