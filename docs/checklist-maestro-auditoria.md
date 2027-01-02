@@ -108,3 +108,46 @@ Estado: PARCIALMENTE VERIFICADA; SQL original no recuperado.
 - Antes de desarrollar, definir política de retención/alcance de claves y respuesta idempotente; luego probar concurrencia y reintentos en una base aislada.
 
 No se cambió el esquema, no se ejecutó la función de pago, no se insertaron pagos y no se desplegó código.
+
+
+## Matriz de equivalencia — respaldos, staging y Dropbox (2027-01-02)
+Auditoría realizada mediante consultas READ-ONLY a PostgreSQL y lectura de Edge Functions. No se ejecutó ninguna restauración, no se modificaron registros ni configuración.
+
+### Objetos y aislamiento de staging
+- `private.app_data_staging`: PRESENTE; RLS habilitado; PK por `license_id`; FK a `private.licenses(id)` con `ON DELETE CASCADE`; versión con CHECK >= 1.
+- `private.app_data`: PRESENTE; RLS habilitado; estructura equivalente de datos, separada de staging.
+- `app-media-staging`: bucket PRESENTE y privado (`public=false`).
+- `app-media-private`: bucket PRESENTE y privado (`public=false`).
+- Edge Function `app-sync-staging`: ACTIVE v1, `verify_jwt=false`; valida código de licencia, consulta licencia y opera exclusivamente sobre `private.app_data_staging` y `app-media-staging`. Implementa control de versión optimista y respuestas 409 ante conflicto.
+- La tabla `app_data_staging` tiene RLS habilitado y no tiene políticas directas; el acceso observado de la función se realiza con service-role del lado servidor. La ausencia de políticas mantiene denegado el acceso directo de roles API ordinarios. No se debe agregar una política pública para resolverlo.
+- Estado: EQUIVALENCIA FUNCIONAL PARCIALMENTE VERIFICADA para las migraciones `create_app_sync_staging_isolation` y `enable_rls_app_data_staging`. No se recuperó su SQL histórico original.
+
+### Scheduler y respaldos
+- Extensiones `pg_cron` v1.6.4 y `pg_net` v0.20.4: PRESENTES.
+- Secreto `licencias_pro_dropbox_scheduler_token`: existe en Vault (solo se verificó presencia; nunca se leyó ni expuso su valor).
+- Función `private.verify_dropbox_backup_scheduler(text)`: PRESENTE; SECURITY DEFINER; compara el valor recibido con el secreto de Vault.
+- Cron local de snapshot: job 1 `licencias-pro-daily-backup`, activo, horario 04:30 UTC. Última ejecución consultada: 2027-01-02 04:30 UTC, estado cron `succeeded`; último snapshot registrado a esa hora. La tabla conserva 16 snapshots en el momento de consulta.
+- Cron Dropbox de producción: job 3 `licencias-pro-dropbox-daily-backup`, activo, horario 04:40 UTC. **FALLO FUNCIONAL CONFIRMADO**: aunque `pg_cron` marca la invocación como `succeeded` (solo confirma que se encoló la petición), `net._http_response` registra HTTP 401 con `UNAUTHORIZED_NO_AUTH_HEADER / Missing authorization header`. La Edge Function `dropbox-backup` está ACTIVE v7 con `verify_jwt=true`, mientras el cron envía `x-internal-backup-secret` pero no un encabezado Authorization. El gateway JWT rechaza la petición antes de que el código de la función pueda validar el secreto interno. Por lo tanto, no considerar operativo el respaldo automático de producción.
+- Cron Dropbox de staging: job 4 `licencias-pro-staging-daily-backup`, activo, horario 04:50 UTC. Última ejecución consultada: 2027-01-02 04:50 UTC; respuesta real en `net._http_response`: HTTP 200 y `success:true`. Dropbox devolvió la ruta `/Licencias Pro/Respaldos/Aplicaciones/super-liga-pro-staging-2027-01-02T04-50-03-312Z.json`; reporte de 1 fila de app_data, 1 objeto multimedia y 3.319.024 bytes. Esto confirma la respuesta exitosa de la API de Dropbox para esa ejecución de staging; no se descargó ni restauró el archivo.
+- Edge Function `dropbox-staging-backup`: ACTIVE v2, `verify_jwt=false`; el código valida el secreto interno contra la función privada de Vault para llamadas programadas y, en llamadas manuales, exige sesión confirmada y usuario administrador.
+- No se leyó ningún token, refresh token ni secreto. No se descargaron archivos de Dropbox ni se realizó restauración.
+
+### Estado de equivalencia de migraciones relacionadas
+| Migración faltante | Estado de la evidencia actual |
+|---|---|
+| `20261229103930_create_private_app_media_bucket` | PARCIAL: bucket privado de producción presente; bucket privado de staging también presente. |
+| `20261229164258_restore_app_data_snapshot_safely` | PARCIAL: función `restore_app_data_snapshot` existe, valida forma/tamaño/elementos y reemplaza app_data; no se ejecutó. |
+| `20261229183309_enable_pg_net_for_scheduled_dropbox_backup` | EQUIVALENTE en extensión: pg_net presente; ejecución HTTP debe verificarse por separado. |
+| `20261229183318_secure_dropbox_backup_scheduler_secret` | PARCIAL: secreto Vault y función verificadora presentes; job de producción falla en gateway por verify_jwt. |
+| `20261229183338_schedule_daily_dropbox_external_backup` | PARCIAL / NO OPERATIVO: job de producción activo, pero HTTP 401 confirmado. |
+| `20261229183357_fix_daily_dropbox_backup_http_schema` | PARCIAL: staging responde HTTP 200; el job de producción continúa devolviendo 401. No se puede atribuir equivalencia exacta al SQL original. |
+| `20261229235950_create_app_sync_staging_isolation` | PARCIALMENTE VERIFICADA: tabla y bucket staging separados, función dedicada activa. |
+| `20261231014637_enable_rls_app_data_staging` | PRESENTE a nivel de estado: RLS habilitado y sin políticas directas. |
+| `20270101153431_add_staging_dropbox_daily_backup` | FUNCIONALMENTE VERIFICADA para la última ejecución consultada: job activo y respuesta Dropbox HTTP 200 con archivo creado. |
+
+### Riesgo y siguiente paso
+1. No modificar ahora la configuración del job ni desplegar funciones. Registrar el fallo del respaldo de producción como incidencia pendiente.
+2. Antes de corregir, decidir un mecanismo compatible con la autenticación del gateway: mantener `verify_jwt=true` requeriría un JWT válido en la petición programada; alternativamente, desactivar la verificación solo si la función conserva y valida estrictamente su secreto interno y se revisa la exposición. No aplicar ninguna opción sin revisar el código y validar en entorno aislado.
+3. La automatización de verificación de Dropbox ya programada debe revisar el archivo de staging esperado; no duplicar esa automatización.
+4. No marcar el módulo de respaldos como FINALIZADO: staging tiene una ejecución confirmada, pero producción tiene un fallo HTTP 401.
+5. No se modificaron tablas, políticas, extensiones, secretos, cron jobs, Edge Functions, Vercel ni datos de producción durante esta auditoría.
