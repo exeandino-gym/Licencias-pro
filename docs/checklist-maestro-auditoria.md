@@ -151,3 +151,10 @@ Auditoría realizada mediante consultas READ-ONLY a PostgreSQL y lectura de Edge
 3. La automatización de verificación de Dropbox ya programada debe revisar el archivo de staging esperado; no duplicar esa automatización.
 4. No marcar el módulo de respaldos como FINALIZADO: staging tiene una ejecución confirmada, pero producción tiene un fallo HTTP 401.
 5. No se modificaron tablas, políticas, extensiones, secretos, cron jobs, Edge Functions, Vercel ni datos de producción durante esta auditoría.
+
+
+### Verificación independiente en Dropbox — 2027-01-02
+- Se listó directamente la carpeta `/Licencias Pro/Respaldos/Aplicaciones` mediante la conexión Dropbox.
+- Se encontró el archivo exacto informado por la respuesta HTTP 200 de staging: `super-liga-pro-staging-2027-01-02T04-50-03-312Z.json`.
+- Se consultó su metadata directamente en Dropbox: tipo `file`, tamaño 3.319.024 bytes (3,17 MB), modificación del servidor `2027-01-02T04:50:05Z`, revisión `016640efd836e770000000357c082b1`.
+- Resultado: **ARCHIVO DE STAGING EXISTENTE Y VERIFICADO EN DROPBOX**. Se verificó existencia y metadata; no se descargó, abrió ni restauró el contenido.
