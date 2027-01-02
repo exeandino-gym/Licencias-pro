@@ -1,0 +1,69 @@
+# LICENCIAS PRO — Checklist maestro de auditoría
+
+Última actualización: 2027-01-02
+Rama de trabajo: `central-sync-reliability-v1`
+Commit base auditado: `d103abdb25ec3e4dd152e2edae801345a7426190`
+Repositorio: `exeandino-gym/Licencias-pro`
+
+## Reglas de control
+- No modificar producción.
+- No ejecutar restauraciones ni pruebas destructivas.
+- No reabrir módulos aprobados salvo fallo demostrado y autorización expresa.
+- Marcar FINALIZADO únicamente después de pruebas verificadas.
+- Registrar archivos, rama, commit, versiones y resultados de cada avance.
+
+## Estado general
+- [x] Auditoría de referencia recuperada y estado de rama confirmado.
+- [x] Supabase project `qjyczsqnyjesytqhhhwv` identificado; estado `ACTIVE_HEALTHY`.
+- [x] Edge Function `admin-api` confirmada activa en v18.
+- [x] Migraciones aplicadas enumeradas: 18.
+- [x] Archivos SQL presentes en `supabase/migrations` enumerados: 8.
+- [ ] Reconciliar las 10 migraciones aplicadas que no tienen archivo SQL correspondiente en esta rama.
+- [ ] Punto 1: protección contra pagos duplicados.
+- [ ] Idempotencia de extremo a extremo y bloqueo de doble envío verificados en entorno no productivo.
+
+## Punto 1 — Protección contra pagos duplicados
+Estado: EN CURSO — NO APROBADO.
+
+### Hallazgos confirmados
+- `private.payments` no tiene columna de clave idempotente.
+- No existe restricción UNIQUE de idempotencia; los índices existentes son la PK de `id` y el índice `payments_license_id_idx`.
+- `private.record_payment_atomic` bloquea la fila de licencia con `FOR UPDATE`, pero cada invocación inserta un nuevo pago. El bloqueo serializa las operaciones, pero no identifica reintentos de la misma operación; un reenvío puede insertar otro pago y volver a extender el vencimiento.
+- `admin-api` acción `record_payment` v18 no recibe ni transmite una clave idempotente.
+- `panel-v2/index.html` handler de `paymentForm` no deshabilita el botón durante el envío ni genera/reutiliza una clave por intento.
+- El formulario actualmente puede volver a enviar la misma operación si se pulsa de nuevo o se reintenta una solicitud.
+
+### Evidencia técnica
+- Tabla: `private.payments`; columnas actuales no incluyen `idempotency_key`.
+- Función: `private.record_payment_atomic(p_license_id, p_amount, p_payment_type, p_payment_method, p_paid_at, p_notes)`.
+- Archivos inspeccionados:
+  - `supabase/functions/admin-api/index.ts`
+  - `panel-v2/index.html`
+  - `supabase/schema-baseline.sql`
+- No se modificó ninguno de estos archivos ni la base de datos durante esta auditoría.
+
+## Reconciliación de migraciones
+Las primeras 8 migraciones de Supabase tienen archivo SQL con el mismo nombre en GitHub. Las siguientes 10 constan como aplicadas en Supabase, pero no están presentes como archivos individuales en `supabase/migrations` de la rama auditada:
+
+1. `20261229103930_create_private_app_media_bucket`
+2. `20261229164258_restore_app_data_snapshot_safely`
+3. `20261229183309_enable_pg_net_for_scheduled_dropbox_backup`
+4. `20261229183318_secure_dropbox_backup_scheduler_secret`
+5. `20261229183338_schedule_daily_dropbox_external_backup`
+6. `20261229183357_fix_daily_dropbox_backup_http_schema`
+7. `20261229213920_atomic_payment_and_license_renewal`
+8. `20261229235950_create_app_sync_staging_isolation`
+9. `20261231014637_enable_rls_app_data_staging`
+10. `20270101153431_add_staging_dropbox_daily_backup`
+
+No reconstruir ni volver a aplicar estas migraciones a ciegas. Próximo paso: recuperar el SQL exacto desde fuentes de historial confiables o reconstruirlo desde el esquema/funciones actuales y validar equivalencia; después incorporar los archivos históricos a Git sin ejecutarlos sobre producción. Cualquier migración nueva para idempotencia debe ir después de esa reconciliación y probarse fuera de producción.
+
+## Estado de infraestructura observado
+- Supabase: proyecto `Super Liga Pro - Panel Maestro`, región `sa-east-1`, `ACTIVE_HEALTHY`.
+- Supabase development branches: no hay ramas de desarrollo creadas.
+- `admin-api`: ACTIVE, v18.
+- GitHub: rama `central-sync-reliability-v1`, commit auditado `d103abdb...`.
+- No se aplicaron migraciones, no se desplegaron funciones, no se modificó Vercel y no se restauraron datos.
+
+## Próxima acción autorizada por el plan
+Completar la reconciliación documental de migraciones. Luego diseñar la corrección idempotente (clave generada en cliente por intento, enviada por endpoint y protegida por restricción única/transacción en base de datos), más bloqueo de doble envío en el formulario. Validar reintentos y concurrencia en entorno aislado antes de considerar el punto FINALIZADO.
