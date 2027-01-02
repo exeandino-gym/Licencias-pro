@@ -248,3 +248,12 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - Preparación en GitHub (sin desplegar): `supabase/config.toml` cambia solo la configuración de `dropbox-backup` a `verify_jwt=false`, con comentarios que documentan las dos capas de autenticación implementadas dentro de la función. Commit: `c34e02bb818e8b898ddd9ca5977ea75e3df04e7a`.
 - Esta corrección queda PREPARADA, no aplicada. La función de producción continúa v7 con `verify_jwt=true`; no se modificó Supabase productivo.
 - El punto de idempotencia sigue EN CURSO — NO FINALIZADO: las pruebas SQL y la revisión de código pasan, pero no se ha podido ejecutar una llamada HTTP autenticada completa al `admin-api` de prueba, ya que el proyecto Free aislado no tiene un usuario administrador de prueba ni el conector ofrece una operación de invocación HTTP POST para la Edge Function. No se debe falsear esa verificación.
+
+
+### Preparación de prueba HTTP autenticada en entorno aislado — 2027-01-02
+
+- En el proyecto Free aislado se agregaron las tablas mínimas `private.admin_users` y `private.audit_log`, siguiendo las columnas verificadas en producción. No se insertaron usuarios ni datos de clientes reales.
+- Se desplegó `admin-api` desde el blob GitHub `dfb276b3cff91ee99f17cab4123575d953e0b39a` únicamente al proyecto aislado `amtmftwvpzssixhxhpfl`: versión 1, `verify_jwt=true`. La función está ACTIVE.
+- No se logró ejecutar el POST autenticado de punta a punta con las herramientas disponibles. No se creó ni se dejó un endpoint público de prueba sin autenticación; no se intentó eludir la protección de Supabase.
+- Estado: la integración está desplegada en el entorno aislado y lista para una prueba autenticada, pero esa última prueba HTTP continúa PENDIENTE. No se debe marcar el punto de idempotencia como finalizado todavía.
+- El proyecto aislado conserva el esquema y la Edge Function de prueba; no contiene clientes, licencias, pagos ni usuarios de prueba persistentes.
