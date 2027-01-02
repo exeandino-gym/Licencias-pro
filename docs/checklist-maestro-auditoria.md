@@ -286,3 +286,12 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - El archivo de staging del 2027-01-02 es distinto y contiene 1 fila app_data y 1 objeto multimedia con 7 recursos de imagen válidos.
 - No se encontró un respaldo de aplicaciones productivas del 2027-01-02. El último archivo de aplicaciones productivas comprobado corresponde al 2027-01-01 y está vacío; el respaldo de staging del 2027-01-02 sí está presente e íntegro.
 - Esto confirma que el cron de staging está operativo, pero no demuestra que el backup diario de aplicaciones productivas se haya ejecutado el 2027-01-02. No confundir el archivo staging con el respaldo productivo.
+
+### Estado de subpuntos de backups — cierre de inspección 2027-01-02
+
+- Integridad del último respaldo de aplicaciones staging en Dropbox: FINALIZADO (JSON parseable, referencias multimedia y recursos Base64 verificados).
+- Integridad del último respaldo administrativo existente en Dropbox: FINALIZADO (JSON parseable y recuentos coincidentes).
+- Automatización Dropbox del Panel Maestro productivo: PENDIENTE (último cron produjo HTTP 401; corrección de verify_jwt preparada en GitHub, sin desplegar).
+- Respaldo diario de aplicaciones productivas: PENDIENTE (no se encontró archivo productivo del 2027-01-02).
+- Restauración segura: PENDIENTE / NO APROBADA; no se ejecutó ninguna restauración.
+- Protección idempotente de pagos: EN CURSO; pruebas SQL pasan y código está conectado en la rama, falta prueba HTTP autenticada completa.
