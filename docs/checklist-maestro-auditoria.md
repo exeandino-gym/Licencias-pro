@@ -67,3 +67,16 @@ No reconstruir ni volver a aplicar estas migraciones a ciegas. Próximo paso: re
 
 ## Próxima acción autorizada por el plan
 Completar la reconciliación documental de migraciones. Luego diseñar la corrección idempotente (clave generada en cliente por intento, enviada por endpoint y protegida por restricción única/transacción en base de datos), más bloqueo de doble envío en el formulario. Validar reintentos y concurrencia en entorno aislado antes de considerar el punto FINALIZADO.
+
+
+## Investigación adicional de recuperación — 2027-01-02
+- Se volvió a consultar el historial de migraciones de Supabase: siguen siendo exactamente 18, en orden cronológico.
+- Se enumeraron los 8 archivos SQL de `central-sync-reliability-v1`; corresponden exactamente a las primeras 8 migraciones registradas.
+- Se inspeccionaron las ramas GitHub disponibles (`main`, `panel-maestro-v2`, `fix/password-recovery-flow`, `supabase-integration`, `respaldo-panel-maestro-v2-2026-12-28`). Ninguna contiene los 10 archivos SQL faltantes.
+- La rama `panel-maestro-v2` conserva los mismos 8 archivos SQL iniciales. Las demás no aportan los SQL ausentes.
+- Se consultó el historial de commits de GitHub para el archivo de la migración `20261229213920_atomic_payment_and_license_renewal.sql`; no se encontró historial de ese path. No hay evidencia en GitHub que permita recuperar el contenido SQL original exacto de las 10 migraciones.
+- Conclusión: la diferencia no se puede cerrar copiando archivos desde otra rama. No se debe inventar el SQL histórico ni marcarlo como reconciliado. Para cada migración faltante hay que documentar su efecto actual mediante inspección de objetos de PostgreSQL y funciones desplegadas, y distinguir equivalencia funcional reconstruida de recuperación del SQL original.
+- No se creó una rama Supabase de desarrollo porque no hay ninguna disponible y su creación puede generar cargos. No se aplicó SQL ni se cambió producción.
+
+### Próximo paso técnico
+Preparar una matriz de equivalencia para las 10 migraciones faltantes: objetos esperados, objetos actuales, evidencia y estado (equivalente / parcial / no verificable). Prioridad inicial: `atomic_payment_and_license_renewal`, por su relación directa con el punto 1. La idempotencia requiere una migración nueva y versionada, no reescribir ni reaplicar la migración histórica.
