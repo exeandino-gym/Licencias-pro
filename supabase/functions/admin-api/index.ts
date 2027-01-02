@@ -188,20 +188,23 @@ Deno.serve(async (req: Request) => {
       const license_id = clean(body.license_id, 36);
       const amount = Number(body.amount);
       const payment_type = clean(body.payment_type, 20) || "subscription";
-      if (!uuidPattern.test(license_id) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 ||
+      const idempotency_key = clean(body.idempotency_key, 36);
+      if (!uuidPattern.test(license_id) || !uuidPattern.test(idempotency_key) ||
+          !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 ||
           !["installation", "subscription", "renewal", "other"].includes(payment_type)) {
-        return reply({ error: "Datos de pago no válidos" }, 400, origin);
+        return reply({ error: "Datos de pago no válidos o falta la clave de operación" }, 400, origin);
       }
 
       const paidAt = body.paid_at && Number.isFinite(Date.parse(String(body.paid_at)))
         ? new Date(String(body.paid_at)).toISOString() : new Date().toISOString();
-      const { data: result, error } = await db.schema("private").rpc("record_payment_atomic", {
+      const { data: result, error } = await db.schema("private").rpc("record_payment_idempotent", {
         p_license_id: license_id,
         p_amount: amount,
         p_payment_type: payment_type,
         p_payment_method: clean(body.payment_method, 40) || null,
         p_paid_at: paidAt,
         p_notes: clean(body.notes, 500) || null,
+        p_idempotency_key: idempotency_key,
       });
       if (error) throw error;
 
@@ -209,16 +212,18 @@ Deno.serve(async (req: Request) => {
       const license = result?.license;
       if (!payment || !license) throw new Error("Respuesta incompleta al registrar el pago");
 
-      await log("payment_recorded", "payment", payment.id, {
-        license_id, amount, payment_type,
-        period_start: payment.period_start, period_end: payment.period_end,
-      });
-      if (payment_type === "subscription" || payment_type === "renewal") {
-        await log("license_renewed_by_payment", "license", license_id, {
-          payment_id: payment.id, expires_at: license.expires_at,
+      if (result?.idempotent_replay !== true) {
+        await log("payment_recorded", "payment", payment.id, {
+          license_id, amount, payment_type,
+          period_start: payment.period_start, period_end: payment.period_end,
         });
+        if (payment_type === "subscription" || payment_type === "renewal") {
+          await log("license_renewed_by_payment", "license", license_id, {
+            payment_id: payment.id, expires_at: license.expires_at,
+          });
+        }
       }
-      return reply({ payment, license }, 200, origin);
+      return reply({ payment, license, idempotent_replay: result?.idempotent_replay === true }, 200, origin);
     }
 
     if (action === "audit_log") {
