@@ -80,3 +80,31 @@ Completar la reconciliación documental de migraciones. Luego diseñar la correc
 
 ### Próximo paso técnico
 Preparar una matriz de equivalencia para las 10 migraciones faltantes: objetos esperados, objetos actuales, evidencia y estado (equivalente / parcial / no verificable). Prioridad inicial: `atomic_payment_and_license_renewal`, por su relación directa con el punto 1. La idempotencia requiere una migración nueva y versionada, no reescribir ni reaplicar la migración histórica.
+
+
+## Matriz inicial de equivalencia — migración de pagos
+Migración histórica: `20261229213920_atomic_payment_and_license_renewal`
+Estado: PARCIALMENTE VERIFICADA; SQL original no recuperado.
+
+| Elemento esperado | Estado observado | Evidencia / conclusión |
+|---|---|---|
+| Función atómica de registro de pago | PRESENTE | `private.record_payment_atomic(uuid,numeric,text,text,timestamptz,text)` existe en PostgreSQL. |
+| Bloqueo concurrente de licencia | PRESENTE | La función ejecuta `SELECT ... FROM private.licenses ... FOR UPDATE`. |
+| Inserción del pago | PRESENTE | Inserta en `private.payments` y devuelve la fila insertada. |
+| Actualización de vencimiento para subscription/renewal | PRESENTE | Calcula un mes desde el vencimiento futuro o desde `now()` y actualiza la licencia. |
+| Clave idempotente por operación | AUSENTE | La tabla no tiene `idempotency_key`; la función no recibe una clave. |
+| Rechazo/reutilización segura ante reintento | AUSENTE | Cada invocación vuelve a insertar un pago; el bloqueo de fila no distingue una repetición de una operación nueva. |
+| Protección de doble envío en cliente | AUSENTE | El handler `paymentForm` no implementa bloqueo ni clave idempotente. |
+| Trazabilidad del SQL histórico original | NO VERIFICABLE | El archivo no está en la rama ni en las otras ramas consultadas; no se encontró historial de commits del path. |
+
+**Conclusión:** la función atómica y la renovación están presentes, pero el comportamiento no es idempotente. No se puede afirmar equivalencia completa de la migración histórica ni reconstruir su SQL original exacto. La protección contra duplicados sigue pendiente.
+
+### Diseño técnico a validar (no implementado)
+- El cliente debe generar una clave UUID para cada intento lógico de pago y conservarla durante reintentos de red de ese mismo intento.
+- `admin-api` debe validar la clave y pasarla a la función SQL.
+- La base de datos debe imponer unicidad por clave (índice/constraint UNIQUE) y resolver el conflicto devolviendo el resultado del primer intento, sin volver a insertar ni renovar.
+- El formulario debe impedir doble click mientras espera la respuesta; un error de red no debe generar una clave nueva si el resultado del primer intento es desconocido.
+- Una nueva operación legítima debe generar una clave nueva.
+- Antes de desarrollar, definir política de retención/alcance de claves y respuesta idempotente; luego probar concurrencia y reintentos en una base aislada.
+
+No se cambió el esquema, no se ejecutó la función de pago, no se insertaron pagos y no se desplegó código.
