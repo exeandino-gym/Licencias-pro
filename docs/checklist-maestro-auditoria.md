@@ -223,3 +223,10 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - El bloque JavaScript actualizado del formulario pasó `node --check` sin errores de sintaxis.
 - Se ejecutó una simulación con Node/V8 y almacenamiento local persistente entre dos inicializaciones del handler: el primer envío simuló interrupción de red; tras reinicializar el handler, el segundo envío reutilizó exactamente la misma clave UUID y fecha; después de la respuesta exitosa se eliminó la clave almacenada.
 - Resultado de la simulación: PASS. Esto verifica la lógica de persistencia y recuperación del intento, pero no reemplaza una prueba visual/funcional en un navegador real ni la prueba de integración HTTP de `admin-api`.
+
+
+### Limpieza del entorno de prueba — 2027-01-02
+
+- Finalizadas las pruebas, se eliminaron exclusivamente los registros sintéticos creados para la prueba concurrente en `amtmftwvpzssixhxhpfl`.
+- Verificación posterior: 0 pagos, 0 licencias, 0 clientes y 0 aplicaciones de prueba. Se conserva el esquema aislado y la migración aplicada para continuar la integración.
+- No se borró ni modificó ningún dato de producción.
