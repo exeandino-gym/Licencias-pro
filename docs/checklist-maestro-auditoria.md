@@ -170,3 +170,19 @@ Auditoría realizada mediante consultas READ-ONLY a PostgreSQL y lectura de Edge
 - Hallazgo de seguridad pendiente: `app-sync-staging` está desplegada con `verify_jwt=false` y CORS `Access-Control-Allow-Origin: *`; la función valida el código de licencia en servidor, pero no se ha completado una auditoría de abuso/rate limiting ni una validación de origen estricta. No cambiar sin pruebas de compatibilidad con clientes.
 - Hallazgo de seguridad pendiente: las rutas de restauración de Dropbox en `dropbox-backup` están protegidas por JWT del gateway y, dentro de la función, por sesión confirmada y pertenencia a `private.admin_users`. El cron de producción falla antes de entrar en el código por el desacople JWT/secreto interno. No se alteró `verify_jwt`.
 - No se probó ninguna restauración ni se cambió ningún permiso, policy, bucket, función o dato. La restauración integral de producción permanece NO PROBADA y no aprobada.
+
+
+## Implementación de protección idempotente de pagos — 2027-01-02
+Estado: IMPLEMENTACIÓN PREPARADA EN RAMA; NO APLICADA NI APROBADA.
+
+Archivos añadidos/modificados en `central-sync-reliability-v1`:
+- `supabase/migrations/20270102120000_add_idempotent_payment_recording.sql`: columna UUID `idempotency_key`, índice UNIQUE parcial y RPC `private.record_payment_idempotent`. La función compara el payload ante reutilización de clave, devuelve el pago original en reintentos y no vuelve a extender la licencia.
+- `supabase/functions/admin-api/index.ts`: exige UUID de idempotencia y llama a la nueva RPC; evita duplicar entradas de auditoría en un replay.
+- `panel-v2/index.html`: genera y conserva clave + fecha del intento; bloquea doble envío; mantiene la clave tras error de API y evita que se cambien los datos del intento ambiguo.
+- `supabase/tests/payment_idempotency.sql`: prueba de regresión para entorno aislado, con ROLLBACK; comprueba un solo pago, mismo ID en reintento, vencimiento sin segunda extensión y rechazo de payload distinto con la misma clave.
+
+Verificación estática de repositorio: PASS para presencia de columna, índice único, nueva RPC, validación de UUID, llamada desde API, supresión de logs en replay, clave estable, bloqueo del botón, retención tras error, bloqueo de payload alterado y assertions de la prueba SQL.
+
+**No ejecutado:** la migración y la prueba SQL no se aplicaron ni ejecutaron. El proyecto Supabase no tiene rama de desarrollo disponible; no se creó ninguna porque puede generar cargos y requiere verificar/cerrar el costo. No hay PostgreSQL local disponible en el entorno de trabajo. No se desplegó Edge Function ni frontend, y producción no se modificó.
+
+**Estado del punto 1:** EN CURSO — NO FINALIZADO. La implementación está preparada en GitHub, pero requiere ejecución y prueba real en una base aislada antes de aprobarla. No desplegar a producción como sustituto de esa prueba.
