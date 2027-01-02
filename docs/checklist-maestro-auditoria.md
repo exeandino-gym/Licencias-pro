@@ -216,3 +216,10 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - Commit del panel: `cc24f8f527fb95bf78f92196142f90d530d58432`.
 - Esta mejora está incorporada en GitHub, pero todavía requiere prueba funcional real en navegador. La verificación SQL no cubre el comportamiento del almacenamiento del navegador.
 - No se desplegó el panel ni la Edge Function, y producción sigue sin cambios.
+
+
+### Prueba automatizada de persistencia del formulario — 2027-01-02
+
+- El bloque JavaScript actualizado del formulario pasó `node --check` sin errores de sintaxis.
+- Se ejecutó una simulación con Node/V8 y almacenamiento local persistente entre dos inicializaciones del handler: el primer envío simuló interrupción de red; tras reinicializar el handler, el segundo envío reutilizó exactamente la misma clave UUID y fecha; después de la respuesta exitosa se eliminó la clave almacenada.
+- Resultado de la simulación: PASS. Esto verifica la lógica de persistencia y recuperación del intento, pero no reemplaza una prueba visual/funcional en un navegador real ni la prueba de integración HTTP de `admin-api`.
