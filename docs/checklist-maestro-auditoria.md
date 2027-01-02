@@ -230,3 +230,10 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - Finalizadas las pruebas, se eliminaron exclusivamente los registros sintéticos creados para la prueba concurrente en `amtmftwvpzssixhxhpfl`.
 - Verificación posterior: 0 pagos, 0 licencias, 0 clientes y 0 aplicaciones de prueba. Se conserva el esquema aislado y la migración aplicada para continuar la integración.
 - No se borró ni modificó ningún dato de producción.
+
+
+### Control final de no impacto en producción — 2027-01-02
+
+- Se volvió a consultar el proyecto de producción `qjyczsqnyjesytqhhhwv`: `private.payments.idempotency_key` sigue AUSENTE y `admin-api` continúa en versión 18 con `verify_jwt=true`.
+- El proyecto aislado `amtmftwvpzssixhxhpfl` continúa `ACTIVE_HEALTHY`; la organización continúa en plan Free.
+- Confirmado: la migración idempotente y el cambio de panel están solamente en la rama GitHub `central-sync-reliability-v1`; no se desplegaron a producción ni se cambió el proyecto productivo.
