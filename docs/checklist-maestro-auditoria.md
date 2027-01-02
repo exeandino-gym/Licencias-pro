@@ -158,3 +158,15 @@ Auditoría realizada mediante consultas READ-ONLY a PostgreSQL y lectura de Edge
 - Se encontró el archivo exacto informado por la respuesta HTTP 200 de staging: `super-liga-pro-staging-2027-01-02T04-50-03-312Z.json`.
 - Se consultó su metadata directamente en Dropbox: tipo `file`, tamaño 3.319.024 bytes (3,17 MB), modificación del servidor `2027-01-02T04:50:05Z`, revisión `016640efd836e770000000357c082b1`.
 - Resultado: **ARCHIVO DE STAGING EXISTENTE Y VERIFICADO EN DROPBOX**. Se verificó existencia y metadata; no se descargó, abrió ni restauró el contenido.
+
+
+### Auditoría de seguridad de restauración y permisos — 2027-01-02
+- `private.restore_backup_snapshot(jsonb)`: presente, SECURITY INVOKER, EXECUTE concedido solo a `postgres` y `service_role`. Valida la estructura JSON y después reemplaza tablas principales mediante DELETE/INSERT. Es destructiva por diseño; no se invocó.
+- `private.restore_app_data_snapshot(jsonb)`: presente, SECURITY DEFINER, EXECUTE concedido solo a `postgres` y `service_role`. Valida tipo de array, máximo 10.000 filas, UUID, payload objeto, versión numérica y updated_at antes de reemplazar `private.app_data`. No se invocó.
+- `private.create_backup_snapshot()`: EXECUTE concedido solo a `postgres` y `service_role`.
+- `private.verify_dropbox_backup_scheduler(text)`: SECURITY DEFINER; EXECUTE concedido solo a `postgres` y `service_role`.
+- `private.app_data`, `private.app_data_staging` y `private.backup_snapshots`: RLS habilitado. `app_data` y `backup_snapshots` tienen política explícita `deny_direct_api_access` para anon/authenticated. `app_data_staging` no tiene políticas directas, por lo que los roles API ordinarios no reciben acceso por política; la Edge Function usa service role del lado servidor.
+- Buckets `app-media-private` y `app-media-staging`: ambos privados, límite de 25 MiB y MIME permitido `application/json`. No se observaron políticas directas de `storage.objects` para estos buckets; las funciones operan con service role y generan URLs firmadas para medios de staging.
+- Hallazgo de seguridad pendiente: `app-sync-staging` está desplegada con `verify_jwt=false` y CORS `Access-Control-Allow-Origin: *`; la función valida el código de licencia en servidor, pero no se ha completado una auditoría de abuso/rate limiting ni una validación de origen estricta. No cambiar sin pruebas de compatibilidad con clientes.
+- Hallazgo de seguridad pendiente: las rutas de restauración de Dropbox en `dropbox-backup` están protegidas por JWT del gateway y, dentro de la función, por sesión confirmada y pertenencia a `private.admin_users`. El cron de producción falla antes de entrar en el código por el desacople JWT/secreto interno. No se alteró `verify_jwt`.
+- No se probó ninguna restauración ni se cambió ningún permiso, policy, bucket, función o dato. La restauración integral de producción permanece NO PROBADA y no aprobada.
