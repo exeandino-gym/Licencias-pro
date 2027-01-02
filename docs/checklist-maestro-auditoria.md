@@ -189,3 +189,20 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 
 - Verificación adicional: el JavaScript inline de `panel-v2/index.html` fue extraído y compilado con el parser de Node/V8 sin errores. Esto valida sintaxis del script, no su ejecución funcional en navegador.
 - Para ejecutar la migración y `supabase/tests/payment_idempotency.sql` sin tocar producción, se consultó el precio oficial de una rama Supabase: USD 0,01344 por hora (aprox. USD 9,81 por 30 días continuos). No se creó la rama; requiere aprobación expresa del usuario antes de incurrir en ese costo.
+
+
+## Entorno gratuito de pruebas y verificación de idempotencia — 2027-01-02
+
+- El usuario autorizó crear exclusivamente un entorno de pruebas con costo USD 0. Supabase confirmó mediante cotización para la organización `ythlmjrflapzcvegpyfa` que crear un proyecto nuevo tenía costo mensual `USD 0` y la organización se encontraba en plan Free.
+- Proyecto aislado creado: `Licencias Pro - Pruebas aisladas`, ref `amtmftwvpzssixhxhpfl`, región `sa-east-1`, estado `ACTIVE_HEALTHY`. No se copiaron clientes, licencias ni datos de producción.
+- Se preparó únicamente un esquema mínimo de prueba con tablas privadas `apps`, `customers`, `licenses` y `payments`, usando la estructura relevante observada en producción. Se aplicó en este proyecto la migración GitHub `20270102120000_add_idempotent_payment_recording.sql`; no se aplicó en producción.
+- Se ejecutó `supabase/tests/payment_idempotency.sql` en el proyecto aislado. Terminó sin errores; el script usa BEGIN/ROLLBACK para no conservar sus fixtures.
+- Prueba adicional concurrente: se enviaron dos llamadas SQL independientes en paralelo con la misma licencia, clave y payload. Ambas devolvieron el mismo ID de pago; una respuesta indicó `idempotent_replay=false` y la otra `true`.
+- Verificación posterior: existe exactamente 1 pago para esa clave idempotente y 1 clave distinta; el reintento no volvió a extender el vencimiento. El vencimiento se mantuvo en `2027-02-02T11:14:23.654805Z`.
+- Se verificó que reutilizar la misma clave con un importe distinto devuelve `idempotency_key_reused_with_different_payload`; una nueva consulta de control confirmó `PASS` y `one_payment_only=true`.
+- Permisos de la nueva RPC: `service_role` puede ejecutarla; `anon` y `authenticated` no tienen permiso EXECUTE.
+- Supabase Issues del proyecto aislado: sin hallazgos de severidad warning o superior; chequeos de seguridad, rendimiento y salud completados.
+- El proyecto aislado conserva solo datos sintéticos de una prueba concurrente identificados con claves UUID de test. No contiene información real de clientes.
+- No se desplegó ninguna Edge Function, no se modificó Vercel ni se tocó producción.
+
+**Resultado:** VERIFICACIÓN DE BASE DE DATOS PASS para reintento secuencial, llamadas concurrentes, payload alterado, unicidad y permisos. El Punto 1 sigue EN CURSO — NO FINALIZADO hasta completar la verificación de integración entre `panel-v2`, `admin-api` y la RPC en el entorno aislado. No promover a producción antes de completar esa prueba.
