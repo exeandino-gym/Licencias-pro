@@ -206,3 +206,13 @@ Verificación estática de repositorio: PASS para presencia de columna, índice 
 - No se desplegó ninguna Edge Function, no se modificó Vercel ni se tocó producción.
 
 **Resultado:** VERIFICACIÓN DE BASE DE DATOS PASS para reintento secuencial, llamadas concurrentes, payload alterado, unicidad y permisos. El Punto 1 sigue EN CURSO — NO FINALIZADO hasta completar la verificación de integración entre `panel-v2`, `admin-api` y la RPC en el entorno aislado. No promover a producción antes de completar esa prueba.
+
+
+### Refuerzo de persistencia del intento en el panel — 2027-01-02
+
+- Revisión adicional detectó que el identificador del intento idempotente del formulario vivía solo en memoria: una recarga de página podía perderlo después de un resultado de red incierto.
+- Se modificó `panel-v2/index.html` en `central-sync-reliability-v1` para guardar clave UUID, fecha y fingerprint del intento en `localStorage` antes de enviar el pago; recuperarlo al recargar; bloquear el envío si el intento guardado no se puede validar; conservarlo ante errores y borrarlo solo después de confirmación exitosa.
+- Commit: `4c9bdf9aa55e40ddbba350d4b9b6bb950ec72e78` (migración: aclaración documental).
+- Commit del panel: `cc24f8f527fb95bf78f92196142f90d530d58432`.
+- Esta mejora está incorporada en GitHub, pero todavía requiere prueba funcional real en navegador. La verificación SQL no cubre el comportamiento del almacenamiento del navegador.
+- No se desplegó el panel ni la Edge Function, y producción sigue sin cambios.
