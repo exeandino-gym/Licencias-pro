@@ -19,7 +19,9 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.dropbox-backup]
-verify_jwt = true
+# Scheduled calls authenticate with x-internal-backup-secret inside the function;
+# interactive calls validate the Supabase user JWT and admin role in the function.
+verify_jwt = false
 
 [functions.dropbox-oauth-callback]
 verify_jwt = false
