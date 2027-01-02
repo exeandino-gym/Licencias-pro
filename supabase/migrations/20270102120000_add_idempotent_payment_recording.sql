@@ -1,4 +1,4 @@
--- Idempotent payment recording. GitHub-only migration; not applied to Supabase.
+-- Idempotent payment recording. Validated in an isolated Supabase project; not applied to production.
 begin;
 
 alter table private.payments
